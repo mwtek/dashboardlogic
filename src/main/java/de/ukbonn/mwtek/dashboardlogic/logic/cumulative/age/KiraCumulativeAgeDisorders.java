@@ -36,7 +36,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -102,48 +101,43 @@ public class KiraCumulativeAgeDisorders extends DashboardDataItemLogic {
         getCasesWithAgeCluster(coreCaseDataByGroups.values(), KiraAgeKjpCluster.values());
 
     // Process each disease group and calculate data per age group
-    coreCaseDataByGroups.forEach(
-        (group, cases) -> {
-          // A list to hold results for each disease group by age
-          List<List<KiraInteger>> resultByDisease =
-              facilityEncountersByAgeGroup.entrySet().stream()
-                  .map(
-                      entry -> {
-                        KiraAgeKjpCluster ageGroup = entry.getKey();
-                        Set<String> allCasesInAgeGroup = entry.getValue();
+    coreCaseDataByGroups.forEach((group, cases) -> {
+      // A list to hold results for each disease group by age
+      List<List<KiraInteger>> resultByDisease =
+          facilityEncountersByAgeGroup.entrySet().stream()
+              .map(entry -> {
+                KiraAgeKjpCluster ageGroup = entry.getKey();
+                Set<String> allCasesInAgeGroup = entry.getValue();
 
-                        // Filter cases in this disease group that belong to the current age group
-                        Set<String> casesInAgeGroup =
-                            allCasesInAgeGroup.stream()
-                                .filter(cases::containsKey)
-                                .collect(Collectors.toSet());
+                // Filter cases in this disease group that belong to the current age group
+                Set<String> casesInAgeGroup =
+                    allCasesInAgeGroup.stream()
+                        .filter(cases::containsKey)
+                        .collect(Collectors.toSet());
 
-                        // Log the number of matching cases for debugging
-                        log.trace(
-                            "{} cases in age cluster {} : {}/{}",
-                            group,
-                            ageGroup,
-                            casesInAgeGroup.size(),
-                            allCasesInAgeGroup.size());
+                // Log the number of matching cases for debugging
+                log.trace(
+                    "{} cases in age cluster {} : {}/{}",
+                    group,
+                    ageGroup,
+                    casesInAgeGroup.size(),
+                    allCasesInAgeGroup.size());
 
-                        // Create a list with:
-                        // 1. The count of cases in the current disease group and age group
-                        // 2. The remaining cases in the age group not belonging to this disease
-                        // group
-                        return Arrays.asList(
-                            new KiraInteger(casesInAgeGroup.size()),
-                            new KiraInteger(allCasesInAgeGroup.size() - casesInAgeGroup.size()));
-                      })
-                  .collect(Collectors.toList());
+                // Create a list with:
+                // 1. The count of cases in the current disease group and age group
+                // 2. The remaining cases in the age group not belonging to this disease
+                // group
+                return Arrays.asList(
+                    new KiraInteger(casesInAgeGroup.size()),
+                    new KiraInteger(allCasesInAgeGroup.size() - casesInAgeGroup.size()));
+              })
+              .collect(Collectors.toList());
 
-          // Add the collected data for this disease group to the main dataList
-          dataList.add(resultByDisease);
-        });
+      // Add the collected data for this disease group to the main dataList
+      dataList.add(resultByDisease);
+    });
     // Set the populated data list into the result object
     result.setValues(dataList);
-
-    // Apply suppression to complete age groups.
-    removeSuppressedAgeGroups(result);
 
     // Stop the timer and log the execution time
     TimerTools.stopTimerAndLog(startTimer, "Finished KiraCumulativeAgeDisorders.createKjpData");
@@ -177,32 +171,30 @@ public class KiraCumulativeAgeDisorders extends DashboardDataItemLogic {
     // A list to hold results for each disease group by age
     List<List<Integer>> resultByDisease =
         facilityEncountersByAgeGroup.entrySet().stream()
-            .map(
-                entry -> {
-                  KiraAgePedCluster ageGroup = entry.getKey();
-                  Set<String> allCasesInAgeGroup = entry.getValue();
-                  List<Integer> resultSumByAgeAndDisease = new ArrayList<>();
+            .map(entry -> {
+              KiraAgePedCluster ageGroup = entry.getKey();
+              Set<String> allCasesInAgeGroup = entry.getValue();
+              List<Integer> resultSumByAgeAndDisease = new ArrayList<>();
 
-                  coreCaseDataByGroupsFiltered
-                      .keySet()
-                      .forEach(
-                          group -> {
-                            Map<String, CoreCaseData> casesWithCurrentDisease =
-                                coreCaseDataByGroupsFiltered.get(group);
-                            // Figure out how many of the disease group that we iterate
-                            // through are also in the age group
-                            int sum =
-                                casesWithCurrentDisease.keySet().stream()
-                                    .filter(allCasesInAgeGroup::contains)
-                                    .collect(Collectors.toSet())
-                                    .size();
-                            // Log the number of matching cases for debugging
-                            log.trace("{} encounters in age cluster {} : {}", group, ageGroup, sum);
-                            resultSumByAgeAndDisease.add(sum);
-                          });
+              coreCaseDataByGroupsFiltered
+                  .keySet()
+                  .forEach(group -> {
+                    Map<String, CoreCaseData> casesWithCurrentDisease =
+                        coreCaseDataByGroupsFiltered.get(group);
+                    // Figure out how many of the disease group that we iterate
+                    // through are also in the age group
+                    int sum =
+                        casesWithCurrentDisease.keySet().stream()
+                            .filter(allCasesInAgeGroup::contains)
+                            .collect(Collectors.toSet())
+                            .size();
+                    // Log the number of matching cases for debugging
+                    log.trace("{} encounters in age cluster {} : {}", group, ageGroup, sum);
+                    resultSumByAgeAndDisease.add(sum);
+                  });
 
-                  return resultSumByAgeAndDisease;
-                })
+              return resultSumByAgeAndDisease;
+            })
             .collect(Collectors.toList());
 
     // Add the collected data for this disease group to the main dataList
@@ -241,103 +233,23 @@ public class KiraCumulativeAgeDisorders extends DashboardDataItemLogic {
 
     // Iterate through each case group and sort cases into the appropriate age cluster
     for (Map<String, CoreCaseData> caseData : caseDataByGroup) {
-      caseData.forEach(
-          (_, coreCaseData) -> {
-            // Check each age cluster and match cases based on their period (years or months)
-            for (T ageCluster : ageClusters) {
-              if (ageCluster.getPeriod() == KiraAgeCluster.Period.YEARS) {
-                int age = coreCaseData.getAgeAtAdmission();
-                if (age >= ageCluster.getLowerBorder() && age <= ageCluster.getUpperBorder()) {
-                  result.get(ageCluster).add(coreCaseData.getFacilityEncounterId());
-                }
-              } else if (ageCluster.getPeriod() == KiraAgeCluster.Period.MONTHS) {
-                int age = coreCaseData.getAgeAtAdmissionInMonths();
-                if (age >= ageCluster.getLowerBorder() && age <= ageCluster.getUpperBorder()) {
-                  result.get(ageCluster).add(coreCaseData.getFacilityEncounterId());
-                }
-              }
+      caseData.forEach((entry, coreCaseData) -> {
+        // Check each age cluster and match cases based on their period (years or months)
+        for (T ageCluster : ageClusters) {
+          if (ageCluster.getPeriod() == KiraAgeCluster.Period.YEARS) {
+            int age = coreCaseData.getAgeAtAdmission();
+            if (age >= ageCluster.getLowerBorder() && age <= ageCluster.getUpperBorder()) {
+              result.get(ageCluster).add(coreCaseData.getFacilityEncounterId());
             }
-          });
+          } else if (ageCluster.getPeriod() == KiraAgeCluster.Period.MONTHS) {
+            int age = coreCaseData.getAgeAtAdmissionInMonths();
+            if (age >= ageCluster.getLowerBorder() && age <= ageCluster.getUpperBorder()) {
+              result.get(ageCluster).add(coreCaseData.getFacilityEncounterId());
+            }
+          }
+        }
+      });
     }
     return result;
-  }
-
-  /** Removes age groups that must be suppressed due to conflicting diagnosis group counts. */
-  private static void removeSuppressedAgeGroups(StackedBarChartsUniformItem<KiraInteger> item) {
-
-    int inGroupIndex = item.getStacks().indexOf(IN_GROUP);
-    int outGroupIndex = item.getStacks().indexOf(OUT_GROUP);
-
-    if (inGroupIndex < 0 || outGroupIndex < 0) {
-      return;
-    }
-
-    Set<Integer> ageGroupIndexesToRemove = new HashSet<>();
-
-    // Check each age group across all diagnosis groups.
-    for (int ageGroupIndex = 0; ageGroupIndex < item.getBars().size(); ageGroupIndex++) {
-      boolean hasSuppressedOutGroup = false;
-      boolean hasUnsuppressedOutGroup = false;
-
-      for (int chartIndex = 0; chartIndex < item.getCharts().size(); chartIndex++) {
-        List<KiraInteger> values = item.getValues().get(chartIndex).get(ageGroupIndex);
-
-        KiraInteger inGroup = values.get(inGroupIndex);
-        KiraInteger outGroup = values.get(outGroupIndex);
-
-        // A visible in-group value combined with a suppressed out-group value.
-        if (inGroup.isAboveThreshold() && outGroup.isAtOrBelowThreshold()) {
-          hasSuppressedOutGroup = true;
-        }
-
-        // A visible in-group value combined with a visible out-group value.
-        if (inGroup.isAboveThreshold() && outGroup.isAboveThreshold()) {
-          hasUnsuppressedOutGroup = true;
-        }
-
-        // Remove the age group if both combinations occur across diagnosis groups.
-        if (hasSuppressedOutGroup && hasUnsuppressedOutGroup) {
-          ageGroupIndexesToRemove.add(ageGroupIndex);
-          break;
-        }
-      }
-    }
-
-    if (!ageGroupIndexesToRemove.isEmpty()) {
-      List<String> removedAgeGroups =
-          ageGroupIndexesToRemove.stream().map(item.getBars()::get).toList();
-
-      log.warn(
-          "Removing age groups {} from KJP cumulative age disorders due to suppression rule.",
-          removedAgeGroups);
-    }
-
-    removeAgeGroups(item, ageGroupIndexesToRemove);
-  }
-
-  /** Removes the given age group indexes from the bars and all chart values. */
-  private static void removeAgeGroups(
-      StackedBarChartsUniformItem<KiraInteger> item, Set<Integer> ageGroupIndexesToRemove) {
-
-    // Remove from highest to lowest index to avoid shifting following indexes.
-    List<Integer> indexes =
-        ageGroupIndexesToRemove.stream().sorted(Comparator.reverseOrder()).toList();
-
-    List<String> bars = new ArrayList<>(item.getBars());
-
-    List<List<List<KiraInteger>>> values =
-        item.getValues().stream()
-            .map(ArrayList::new)
-            .collect(Collectors.toCollection(ArrayList::new));
-
-    for (int ageGroupIndex : indexes) {
-      bars.remove(ageGroupIndex);
-      // Remove the same age group from every diagnosis group.
-      for (List<List<KiraInteger>> chartValues : values) {
-        chartValues.remove(ageGroupIndex);
-      }
-    }
-    item.setBars(bars);
-    item.setValues(values);
   }
 }

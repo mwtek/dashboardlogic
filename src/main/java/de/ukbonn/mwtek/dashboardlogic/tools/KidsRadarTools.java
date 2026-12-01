@@ -49,21 +49,20 @@ public class KidsRadarTools {
       Map<String, CoreCaseData> coreCaseDataByEncounterId, List<MiiPatient> patientsFiltered) {
     Set<String> validPids = new HashSet<>();
     Set<String> encounterIdsToBeRemoved = new HashSet<>();
-    coreCaseDataByEncounterId.forEach(
-        (encounterId, coreCaseData) -> {
-          if (coreCaseData.getAgeAtAdmission() >= 18) {
-            log.trace(
-                "{} will get removed from further calculations. Admission date: {} Birthday: {}",
-                encounterId,
-                coreCaseData.getAdmissionDate(),
-                coreCaseData.getPatient().getBirthDate());
-            encounterIdsToBeRemoved.add(encounterId);
-          } else {
-            // Current encounter age is fine -> add pid to a list to filter it later to the valid
-            // ones
-            validPids.add(coreCaseData.getPatientId());
-          }
-        });
+    coreCaseDataByEncounterId.forEach((encounterId, coreCaseData) -> {
+      if (coreCaseData.getAgeAtAdmission() >= 18) {
+        log.trace(
+            "{} will get removed from further calculations. Admission date: {} Birthday: {}",
+            encounterId,
+            coreCaseData.getAdmissionDate(),
+            coreCaseData.getPatient().getBirthDate());
+        encounterIdsToBeRemoved.add(encounterId);
+      } else {
+        // Current encounter age is fine -> add pid to a list to filter it later to the valid
+        // ones
+        validPids.add(coreCaseData.getPatientId());
+      }
+    });
     log.info(
         "{}/{} encounters got removed ",
         encounterIdsToBeRemoved.size(),

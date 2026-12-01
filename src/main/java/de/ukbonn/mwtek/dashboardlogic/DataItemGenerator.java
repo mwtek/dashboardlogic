@@ -1330,21 +1330,20 @@ public class DataItemGenerator {
     // Remove encounters whose start date is before both the reference date and the cutoff
     encounters =
         encounters.stream()
-            .filter(
-                encounter -> {
-                  if (!encounter.isActive()
-                      || !encounter.hasPeriod()
-                      || !encounter.getPeriod().hasStart()) {
-                    return true; // keep encounters with missing or inactive period
-                  }
+            .filter(encounter -> {
+              if (!encounter.isActive()
+                  || !encounter.hasPeriod()
+                  || !encounter.getPeriod().hasStart()) {
+                return true; // keep encounters with missing or inactive period
+              }
 
-                  Date startDate = encounter.getPeriod().getStart();
-                  LocalDate startLocalDate =
-                      startDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+              Date startDate = encounter.getPeriod().getStart();
+              LocalDate startLocalDate =
+                  startDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
 
-                  return !(startLocalDate.isBefore(referenceDate)
-                      && startLocalDate.isBefore(cutoffDate));
-                })
+              return !(startLocalDate.isBefore(referenceDate)
+                  && startLocalDate.isBefore(cutoffDate));
+            })
             .collect(Collectors.toList());
   }
 
@@ -1441,11 +1440,10 @@ public class DataItemGenerator {
       List<MiiEncounter> encounters, Long cutOffDateMillis) {
 
     return encounters.parallelStream()
-        .filter(
-            e ->
-                e.hasPeriod()
-                    && e.getPeriod().hasStart()
-                    && e.getPeriod().getStart().getTime() >= cutOffDateMillis)
+        .filter(e ->
+            e.hasPeriod()
+                && e.getPeriod().hasStart()
+                && e.getPeriod().getStart().getTime() >= cutOffDateMillis)
         .toList();
   }
 
@@ -1473,10 +1471,9 @@ public class DataItemGenerator {
   private List<MiiObservation> filterObservationsAfterDate(
       List<MiiObservation> observations, Long cutOffDateMillis) {
     return observations.parallelStream()
-        .filter(
-            o ->
-                o.hasEffective()
-                    && o.getEffectiveDateTimeType().getValue().getTime() > cutOffDateMillis)
+        .filter(o ->
+            o.hasEffective()
+                && o.getEffectiveDateTimeType().getValue().getTime() > cutOffDateMillis)
         .toList();
   }
 
@@ -1600,7 +1597,6 @@ public class DataItemGenerator {
         encounters.parallelStream()
             .filter(Encounter::hasPeriod)
             .filter(x -> x.getPeriod().hasStart() && x.getPeriod().hasEnd())
-            .filter(x -> x.getPeriod().getStart() != null && x.getPeriod().getEnd() != null)
             .filter(x -> x.getPeriod().getEnd().before(x.getPeriod().getStart()))
             .map(MiiEncounter::getId)
             .toList();
@@ -1653,11 +1649,10 @@ public class DataItemGenerator {
     Map<Boolean, List<MiiEncounter>> partitioned =
         encounters.stream()
             .collect(
-                Collectors.partitioningBy(
-                    encounter ->
-                        encounter.isEncounterStatusValid()
-                            || (globalConfiguration.getUseOutpatientEncounterWithStatusUnknown()
-                                && encounter.getStatus() == EncounterStatus.UNKNOWN)));
+                Collectors.partitioningBy(encounter ->
+                    encounter.isEncounterStatusValid()
+                        || (globalConfiguration.getUseOutpatientEncounterWithStatusUnknown()
+                            && encounter.getStatus() == EncounterStatus.UNKNOWN)));
 
     List<MiiEncounter> validEncounters = partitioned.get(true);
     List<MiiEncounter> filteredOut = partitioned.get(false);
@@ -1820,18 +1815,17 @@ public class DataItemGenerator {
     // Sum days per patient and keep case ids for debug
     Map<String, Long> totalDaysPerPatient = new HashMap<>();
     Map<String, Set<String>> caseIdsPerPatient = new HashMap<>();
-    mapDaysFiltered.forEach(
-        (patientId, daysMap) -> {
-          long totalDays =
-              daysMap.entrySet().stream()
-                  // multiplication needed because cases can have the same length of stay
-                  .mapToLong(e -> e.getKey() * e.getValue().size())
-                  .sum();
-          Set<String> allCaseIds =
-              daysMap.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
-          totalDaysPerPatient.put(patientId, totalDays);
-          caseIdsPerPatient.put(patientId, allCaseIds);
-        });
+    mapDaysFiltered.forEach((patientId, daysMap) -> {
+      long totalDays =
+          daysMap.entrySet().stream()
+              // multiplication needed because cases can have the same length of stay
+              .mapToLong(e -> e.getKey() * e.getValue().size())
+              .sum();
+      Set<String> allCaseIds =
+          daysMap.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
+      totalDaysPerPatient.put(patientId, totalDays);
+      caseIdsPerPatient.put(patientId, allCaseIds);
+    });
 
     // Keep sorted output
     List<Map.Entry<String, Long>> sortedPatients =
@@ -1872,10 +1866,8 @@ public class DataItemGenerator {
     List<Entry<Long, Set<String>>> icuEntries = new ArrayList<>();
 
     // Populate icuEntries with hours and case IDs
-    mapDaysFiltered.forEach(
-        (_, hoursMap) ->
-            hoursMap.forEach(
-                (hours, caseIds) -> icuEntries.add(new SimpleEntry<>(hours, caseIds))));
+    mapDaysFiltered.forEach((_, hoursMap) ->
+        hoursMap.forEach((hours, caseIds) -> icuEntries.add(new SimpleEntry<>(hours, caseIds))));
 
     // Sort ICU entries based on ICU hours
     icuEntries.sort(Comparator.comparingLong(Entry::getKey));

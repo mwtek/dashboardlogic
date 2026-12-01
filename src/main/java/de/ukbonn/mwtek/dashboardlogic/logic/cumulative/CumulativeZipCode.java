@@ -113,43 +113,41 @@ public class CumulativeZipCode extends DashboardDataItemLogic {
         tempPidSet.stream().map(patientMap::get).filter(Objects::nonNull).toList();
 
     // Iterate over patients to retrieve their addresses
-    relevantPatients.forEach(
-        patient -> {
-          // Check if the patient has an address
-          if (patient.hasAddress()) {
-            // Retrieve the first address of the patient
-            Address firstAddress = patient.getAddressFirstRep();
-            // Check if the address is from Germany and has a postal code
-            if (isAddressContainingCountyCode(firstAddress, COUNTRY_CODE.getValue())) {
-              // Add the postal code to the result list
-              String postalCode = firstAddress.getPostalCode();
-              if (postalCode != null) {
-                // Replace the postal code if a mapping is configured
-                if (applyZipCodeMapping) {
-                  postalCode = zipCodeMapping.getOrDefault(postalCode, postalCode);
-                }
-                // Trimming because of data protection to the given number of chars
-                if (charsToBeTrimmed != null && postalCode.length() > charsToBeTrimmed)
-                  postalCode = postalCode.substring(0, charsToBeTrimmed);
-                results.add(postalCode);
-              } else {
-                log.warn(
-                    "Postal code is unexpectedly null for patient with id {}", patient.getId());
-                results.add(NULL_STRING);
-              }
-            } else {
-              // Add "null" if the address is missing or not from Germany
-              results.add(NULL_STRING);
+    relevantPatients.forEach(patient -> {
+      // Check if the patient has an address
+      if (patient.hasAddress()) {
+        // Retrieve the first address of the patient
+        Address firstAddress = patient.getAddressFirstRep();
+        // Check if the address is from Germany and has a postal code
+        if (isAddressContainingCountyCode(firstAddress, COUNTRY_CODE.getValue())) {
+          // Add the postal code to the result list
+          String postalCode = firstAddress.getPostalCode();
+          if (postalCode != null) {
+            // Replace the postal code if a mapping is configured
+            if (applyZipCodeMapping) {
+              postalCode = zipCodeMapping.getOrDefault(postalCode, postalCode);
             }
+            // Trimming because of data protection to the given number of chars
+            if (charsToBeTrimmed != null && postalCode.length() > charsToBeTrimmed)
+              postalCode = postalCode.substring(0, charsToBeTrimmed);
+            results.add(postalCode);
           } else {
-            // Log a warning if the patient's address is missing
-            log.warn(
-                "Patient resource with id {} has no address, but it's a mandatory field!",
-                patient.getId());
-            // Add "null" to the result list
+            log.warn("Postal code is unexpectedly null for patient with id {}", patient.getId());
             results.add(NULL_STRING);
           }
-        });
+        } else {
+          // Add "null" if the address is missing or not from Germany
+          results.add(NULL_STRING);
+        }
+      } else {
+        // Log a warning if the patient's address is missing
+        log.warn(
+            "Patient resource with id {} has no address, but it's a mandatory field!",
+            patient.getId());
+        // Add "null" to the result list
+        results.add(NULL_STRING);
+      }
+    });
 
     // Sort the list of zip codes
     Collections.sort(results);

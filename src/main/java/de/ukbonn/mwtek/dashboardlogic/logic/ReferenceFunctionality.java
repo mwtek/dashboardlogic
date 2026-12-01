@@ -62,14 +62,13 @@ public class ReferenceFunctionality {
     // Group ICU supply contacts by official identifier value
     Map<String, List<MiiEncounter>> icuSupplyContactsMap =
         icuSupplyContactEncounters.stream()
-            .filter(
-                enc -> {
-                  boolean hasValue = enc.hasVisitNumberIdentifierValue();
-                  if (!hasValue) {
-                    log.warn("Encounter {} has no valid visit number identifier", enc.getId());
-                  }
-                  return hasValue;
-                })
+            .filter(enc -> {
+              boolean hasValue = enc.hasVisitNumberIdentifierValue();
+              if (!hasValue) {
+                log.warn("Encounter {} has no valid visit number identifier", enc.getId());
+              }
+              return hasValue;
+            })
             .collect(Collectors.groupingBy(MiiEncounter::getVisitNumberIdentifierValue));
 
     List<MiiEncounter> facilityContacts =
@@ -125,62 +124,61 @@ public class ReferenceFunctionality {
     // Additionally resolve the encounter hierarchy via Encounter.partOf if configured
     if (usePartOf) {
       log.info("Encounter hierarchy resolution via .partOf was activated in the config.");
-      supplyContactEncounters.forEach(
-          supplyContact -> {
-            if (supplyContact.hasPartOf()) {
-              if (supplyContact.getPartOf().hasReference()) {
-                String supplyContactPartOf = extractIdFromReference(supplyContact.getPartOf());
+      supplyContactEncounters.forEach(supplyContact -> {
+        if (supplyContact.hasPartOf()) {
+          if (supplyContact.getPartOf().hasReference()) {
+            String supplyContactPartOf = extractIdFromReference(supplyContact.getPartOf());
 
-                if (supplyContactPartOf != null) {
-                  MiiEncounter departmentContact =
-                      departmentEncounters.stream()
-                          .filter(x -> x.getId().equals(supplyContactPartOf))
+            if (supplyContactPartOf != null) {
+              MiiEncounter departmentContact =
+                  departmentEncounters.stream()
+                      .filter(x -> x.getId().equals(supplyContactPartOf))
+                      .findFirst()
+                      .orElse(null);
+
+              if (departmentContact != null) {
+                String departmentContactPartOf =
+                    extractIdFromReference(departmentContact.getPartOf());
+
+                if (departmentContactPartOf != null) {
+                  MiiEncounter facilityContact =
+                      facilityEncounters.stream()
+                          .filter(x -> x.getId().equals(departmentContactPartOf))
                           .findFirst()
                           .orElse(null);
 
-                  if (departmentContact != null) {
-                    String departmentContactPartOf =
-                        extractIdFromReference(departmentContact.getPartOf());
+                  if (facilityContact != null) {
+                    supplyContact.setFacilityContactId(facilityContact.getId());
+                    output.put(supplyContact.getId(), facilityContact.getId());
 
-                    if (departmentContactPartOf != null) {
-                      MiiEncounter facilityContact =
-                          facilityEncounters.stream()
-                              .filter(x -> x.getId().equals(departmentContactPartOf))
-                              .findFirst()
-                              .orElse(null);
-
-                      if (facilityContact != null) {
-                        supplyContact.setFacilityContactId(facilityContact.getId());
-                        output.put(supplyContact.getId(), facilityContact.getId());
-
-                        // Use the facility contact ID as visit number for downstream processing
-                        supplyContact.addIdentifier(createIdentifierVisitNumber(facilityContact));
-                        facilityContact.addIdentifier(createIdentifierVisitNumber(facilityContact));
-                      }
-                    } else {
-                      log.warn(
-                          "No partOf identifier found for 'Encounter.abteilungskontakt' with id {}",
-                          departmentContact.getId());
-                    }
-                  } else {
-                    log.warn(
-                        "No department reference found for 'Encounter.versorgungsstellenkontakt'"
-                            + " with id {}",
-                        supplyContact.getId());
+                    // Use the facility contact ID as visit number for downstream processing
+                    supplyContact.addIdentifier(createIdentifierVisitNumber(facilityContact));
+                    facilityContact.addIdentifier(createIdentifierVisitNumber(facilityContact));
                   }
                 } else {
                   log.warn(
-                      "No partOf identifier found for 'Encounter.versorgungsstellenkontakt' with id"
-                          + " {}",
-                      supplyContact.getId());
+                      "No partOf identifier found for 'Encounter.abteilungskontakt' with id {}",
+                      departmentContact.getId());
                 }
               } else {
                 log.warn(
-                    "Encounter with id {} holds a .partOf element but no literal reference",
+                    "No department reference found for 'Encounter.versorgungsstellenkontakt'"
+                        + " with id {}",
                     supplyContact.getId());
               }
+            } else {
+              log.warn(
+                  "No partOf identifier found for 'Encounter.versorgungsstellenkontakt' with id"
+                      + " {}",
+                  supplyContact.getId());
             }
-          });
+          } else {
+            log.warn(
+                "Encounter with id {} holds a .partOf element but no literal reference",
+                supplyContact.getId());
+          }
+        }
+      });
     }
     if (output.isEmpty()) {
       throw new RuntimeException(
@@ -198,14 +196,13 @@ public class ReferenceFunctionality {
   private static void applyFacilityContactIds(
       List<MiiEncounter> contacts, Map<String, String> contactToFacilityContactMap) {
 
-    contacts.forEach(
-        contact -> {
-          String facilityContactId = contactToFacilityContactMap.get(contact.getId());
+    contacts.forEach(contact -> {
+      String facilityContactId = contactToFacilityContactMap.get(contact.getId());
 
-          if (facilityContactId != null) {
-            contact.setFacilityContactId(facilityContactId);
-          }
-        });
+      if (facilityContactId != null) {
+        contact.setFacilityContactId(facilityContactId);
+      }
+    });
   }
 
   private static Identifier createIdentifierVisitNumber(MiiEncounter facilityContact) {
@@ -227,18 +224,17 @@ public class ReferenceFunctionality {
 
     facilityEncounters.stream()
         .filter(MiiEncounter::isFacilityContact)
-        .forEach(
-            facilityContact -> {
-              String visitNumber = facilityContact.getVisitNumberIdentifierValue();
+        .forEach(facilityContact -> {
+          String visitNumber = facilityContact.getVisitNumberIdentifierValue();
 
-              if (visitNumber != null) {
-                facilityContactByVisitNumber.putIfAbsent(visitNumber, facilityContact);
-              } else {
-                log.warn(
-                    "No identifier with slice 'Aufnahmenummer' was found for encounter with id {}",
-                    facilityContact.getId());
-              }
-            });
+          if (visitNumber != null) {
+            facilityContactByVisitNumber.putIfAbsent(visitNumber, facilityContact);
+          } else {
+            log.warn(
+                "No identifier with slice 'Aufnahmenummer' was found for encounter with id {}",
+                facilityContact.getId());
+          }
+        });
 
     return facilityContactByVisitNumber;
   }
@@ -271,25 +267,24 @@ public class ReferenceFunctionality {
 
     // Resolve contacts to their facility contacts
     contacts.parallelStream()
-        .forEach(
-            contact -> {
-              try {
-                String visitNumber = contact.getVisitNumberIdentifierValue();
-                if (visitNumber == null) {
-                  log.warn(
-                      "No visit number identifier found for contact encounter with id {}",
-                      contact.getId());
-                  return;
-                }
-                MiiEncounter facilityContact = facilityContactByVisitNumber.get(visitNumber);
-                if (facilityContact != null) {
-                  output.put(contact.getId(), facilityContact.getId());
-                }
-              } catch (Exception ex) {
-                log.error(
-                    "Error processing contact encounter {}: {}", contact.getId(), ex.getMessage());
-              }
-            });
+        .forEach(contact -> {
+          try {
+            String visitNumber = contact.getVisitNumberIdentifierValue();
+            if (visitNumber == null) {
+              log.warn(
+                  "No visit number identifier found for contact encounter with id {}",
+                  contact.getId());
+              return;
+            }
+            MiiEncounter facilityContact = facilityContactByVisitNumber.get(visitNumber);
+            if (facilityContact != null) {
+              output.put(contact.getId(), facilityContact.getId());
+            }
+          } catch (Exception ex) {
+            log.error(
+                "Error processing contact encounter {}: {}", contact.getId(), ex.getMessage());
+          }
+        });
     return output;
   }
 
@@ -321,13 +316,12 @@ public class ReferenceFunctionality {
     }
     // Build the mapping only when normalization to facility contacts is required
     Map<String, String> contactToFacilityContactId = createContactToFacilityContactMap(encounters);
-    resources.forEach(
-        resource -> {
-          String facilityContactId = contactToFacilityContactId.get(resource.getCaseId());
-          if (facilityContactId != null) {
-            resource.setCaseId(facilityContactId);
-          }
-        });
+    resources.forEach(resource -> {
+      String facilityContactId = contactToFacilityContactId.get(resource.getCaseId());
+      if (facilityContactId != null) {
+        resource.setCaseId(facilityContactId);
+      }
+    });
 
     return resources;
   }
@@ -383,15 +377,14 @@ public class ReferenceFunctionality {
     }
     conditions.stream()
         .filter(condition -> condition.getCaseId().equals(oldEncounterId))
-        .forEach(
-            condition -> {
-              condition.setCaseId(newEncounterId);
-              log.info(
-                  "Updated condition {} encounter id from {} to {}",
-                  condition.getId(),
-                  oldEncounterId,
-                  newEncounterId);
-            });
+        .forEach(condition -> {
+          condition.setCaseId(newEncounterId);
+          log.info(
+              "Updated condition {} encounter id from {} to {}",
+              condition.getId(),
+              oldEncounterId,
+              newEncounterId);
+        });
   }
 
   /**
@@ -413,14 +406,13 @@ public class ReferenceFunctionality {
     procedures.stream()
         .filter(Objects::nonNull)
         .filter(p -> oldEncounterId.equals(p.getCaseId()))
-        .forEach(
-            p -> {
-              p.setCaseId(newEncounterId);
-              log.info(
-                  "Updated procedure {} encounter id from {} to {}",
-                  p.getId(),
-                  oldEncounterId,
-                  newEncounterId);
-            });
+        .forEach(p -> {
+          p.setCaseId(newEncounterId);
+          log.info(
+              "Updated procedure {} encounter id from {} to {}",
+              p.getId(),
+              oldEncounterId,
+              newEncounterId);
+        });
   }
 }

@@ -147,55 +147,54 @@ public class KiraKjpTimelineAdmission extends DashboardDataItemLogic
     List<List<List<KiraInteger>>> values = new ArrayList<>();
 
     // For each diagnosis group, count distinct encounters per quarter and admission status
-    coreCaseDataByGroups.forEach(
-        (diagGroup, casesMap) -> {
-          if (casesMap == null || casesMap.isEmpty()) {
-            // Produce an all-zero slice to keep shape consistent
-            List<List<KiraInteger>> zeros = new ArrayList<>(validYears.size());
-            for (int i = 0; i < validYears.size(); i++) {
-              zeros.add(List.of(new KiraInteger(0), new KiraInteger(0)));
-            }
-            values.add(zeros);
-            return;
+    coreCaseDataByGroups.forEach((diagGroup, casesMap) -> {
+      if (casesMap == null || casesMap.isEmpty()) {
+        // Produce an all-zero slice to keep shape consistent
+        List<List<KiraInteger>> zeros = new ArrayList<>(validYears.size());
+        for (int i = 0; i < validYears.size(); i++) {
+          zeros.add(List.of(new KiraInteger(0), new KiraInteger(0)));
+        }
+        values.add(zeros);
+        return;
+      }
+
+      // quarter -> status -> distinct encounter ids
+      Map<String, Map<String, Set<String>>> quarterToStatusIds = new LinkedHashMap<>();
+      for (String q : validYears) {
+        Map<String, Set<String>> statusMap = new LinkedHashMap<>();
+        for (String gl : groupLabels) statusMap.put(gl, new HashSet<>());
+        quarterToStatusIds.put(q, statusMap);
+      }
+
+      // Place each case into its admission quarter and status bucket once
+      for (CoreCaseData ccd : casesMap.values()) {
+        if (ccd == null || ccd.getAdmissionDate() == null) continue;
+
+        // Find the quarter that contains the admission date (exactly one)
+        for (String year : validYears) {
+          if (isDateInYear(ccd.getAdmissionDate(), year)) {
+            String labelGroup =
+                (ccd.getStatus() == AdmissionStatus.NEW_ADMISSION)
+                    ? NCS_NEW_ADMISSION
+                    : NCS_RE_ADMISSION;
+
+            quarterToStatusIds.get(year).get(labelGroup).add(ccd.getFacilityEncounterId());
+            break; // count in exactly one quarter
           }
+        }
+      }
 
-          // quarter -> status -> distinct encounter ids
-          Map<String, Map<String, Set<String>>> quarterToStatusIds = new LinkedHashMap<>();
-          for (String q : validYears) {
-            Map<String, Set<String>> statusMap = new LinkedHashMap<>();
-            for (String gl : groupLabels) statusMap.put(gl, new HashSet<>());
-            quarterToStatusIds.put(q, statusMap);
-          }
-
-          // Place each case into its admission quarter and status bucket once
-          for (CoreCaseData ccd : casesMap.values()) {
-            if (ccd == null || ccd.getAdmissionDate() == null) continue;
-
-            // Find the quarter that contains the admission date (exactly one)
-            for (String year : validYears) {
-              if (isDateInYear(ccd.getAdmissionDate(), year)) {
-                String labelGroup =
-                    (ccd.getStatus() == AdmissionStatus.NEW_ADMISSION)
-                        ? NCS_NEW_ADMISSION
-                        : NCS_RE_ADMISSION;
-
-                quarterToStatusIds.get(year).get(labelGroup).add(ccd.getFacilityEncounterId());
-                break; // count in exactly one quarter
-              }
-            }
-          }
-
-          // Build the values slice for this diagnosis group in the required order
-          List<List<KiraInteger>> valuesPerQuarter = new ArrayList<>(validYears.size());
-          for (String q : validYears) {
-            Map<String, Set<String>> perStatus = quarterToStatusIds.get(q);
-            // Order must match 'groupLabels'
-            int reCount = perStatus.getOrDefault(NCS_RE_ADMISSION, Set.of()).size();
-            int newCount = perStatus.getOrDefault(NCS_NEW_ADMISSION, Set.of()).size();
-            valuesPerQuarter.add(List.of(new KiraInteger(reCount), new KiraInteger(newCount)));
-          }
-          values.add(valuesPerQuarter);
-        });
+      // Build the values slice for this diagnosis group in the required order
+      List<List<KiraInteger>> valuesPerQuarter = new ArrayList<>(validYears.size());
+      for (String q : validYears) {
+        Map<String, Set<String>> perStatus = quarterToStatusIds.get(q);
+        // Order must match 'groupLabels'
+        int reCount = perStatus.getOrDefault(NCS_RE_ADMISSION, Set.of()).size();
+        int newCount = perStatus.getOrDefault(NCS_NEW_ADMISSION, Set.of()).size();
+        valuesPerQuarter.add(List.of(new KiraInteger(reCount), new KiraInteger(newCount)));
+      }
+      values.add(valuesPerQuarter);
+    });
 
     result.setValues(values);
     return result;

@@ -177,12 +177,11 @@ public class ObservationFilter {
 
     return covidObservations.parallelStream()
         .filter(Observation::hasValueCodeableConcept)
-        .filter(
-            x ->
-                isCodeInCodesystem(
-                    ((CodeableConcept) x.getValue()).getCoding(),
-                    getObsValueCodesByResultType(obsResultType, qualitativeLabCodesSettings),
-                    getObsValueCodeSystems(qualitativeLabCodesSettings)))
+        .filter(x ->
+            isCodeInCodesystem(
+                ((CodeableConcept) x.getValue()).getCoding(),
+                getObsValueCodesByResultType(obsResultType, qualitativeLabCodesSettings),
+                getObsValueCodeSystems(qualitativeLabCodesSettings)))
         .collect(Collectors.toSet());
   }
 
@@ -216,12 +215,11 @@ public class ObservationFilter {
 
     return covidObservations.parallelStream()
         .filter(x -> !x.hasValue())
-        .filter(
-            x ->
-                isCodeInCodeableConcepts(
-                    x.getInterpretation(),
-                    OBSERVATION_INTERPRETATION_SYSTEM,
-                    getObsInterpretationCodeSystem(obsResultType)))
+        .filter(x ->
+            isCodeInCodeableConcepts(
+                x.getInterpretation(),
+                OBSERVATION_INTERPRETATION_SYSTEM,
+                getObsInterpretationCodeSystem(obsResultType)))
         .collect(Collectors.toSet());
   }
 

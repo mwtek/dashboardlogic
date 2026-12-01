@@ -80,31 +80,29 @@ public class EncounterFilter {
 
     // Filter encounters based on patient age
     return encounters.parallelStream()
-        .filter(
-            encounter -> {
-              MiiPatient patient = patientMap.get(encounter.getPatientId());
-              if (patient == null) {
-                log.trace("No patient found for encounter ID {}", encounter.getId());
-                return false;
-              }
-              Date birthDate = patient.getBirthDate();
-              if (birthDate == null) {
-                log.warn(
-                    "Patient ID {} has no birth date, skipping encounter {}",
-                    patient.getId(),
-                    encounter.getId());
-                return false;
-              }
-              int age =
-                  DateTools.calcYearsBetweenDates(encounter.getPeriod().getStart(), birthDate);
-              log.trace(
-                  "Encounter ID {}: Patient age on {} is {}",
-                  encounter.getId(),
-                  encounter.getPeriod().getStart(),
-                  age);
+        .filter(encounter -> {
+          MiiPatient patient = patientMap.get(encounter.getPatientId());
+          if (patient == null) {
+            log.trace("No patient found for encounter ID {}", encounter.getId());
+            return false;
+          }
+          Date birthDate = patient.getBirthDate();
+          if (birthDate == null) {
+            log.warn(
+                "Patient ID {} has no birth date, skipping encounter {}",
+                patient.getId(),
+                encounter.getId());
+            return false;
+          }
+          int age = DateTools.calcYearsBetweenDates(encounter.getPeriod().getStart(), birthDate);
+          log.trace(
+              "Encounter ID {}: Patient age on {} is {}",
+              encounter.getId(),
+              encounter.getPeriod().getStart(),
+              age);
 
-              return age <= upperAgeBorder;
-            })
+          return age <= upperAgeBorder;
+        })
         .collect(Collectors.toList());
   }
 

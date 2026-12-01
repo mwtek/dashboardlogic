@@ -92,44 +92,42 @@ public class KiraCumulativeDiagsGender extends DashboardDataItemLogic {
     // Build values per bar (group key)
     List<List<T>> resultValues = new ArrayList<>();
 
-    coreCaseDataByGroups.forEach(
-        (groupKey, coreCaseDataItem) -> {
-          // Retrieve cases by gender
-          List<CoreCaseData> males =
-              getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.MALE);
-          List<CoreCaseData> females =
-              getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.FEMALE);
-          List<CoreCaseData> others =
-              getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.OTHER);
+    coreCaseDataByGroups.forEach((groupKey, coreCaseDataItem) -> {
+      // Retrieve cases by gender
+      List<CoreCaseData> males =
+          getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.MALE);
+      List<CoreCaseData> females =
+          getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.FEMALE);
+      List<CoreCaseData> others =
+          getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.OTHER);
 
-          // Add the gender distribution values to the result (wrapped)
-          resultValues.add(
-              List.of(
-                  wrap.apply(males.size()), wrap.apply(females.size()), wrap.apply(others.size())));
+      // Add the gender distribution values to the result (wrapped)
+      resultValues.add(
+          List.of(wrap.apply(males.size()), wrap.apply(females.size()), wrap.apply(others.size())));
 
-          // Debug for unknown/missing genders (not included in chart)
-          List<CoreCaseData> unknowns =
-              getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.UNKNOWN);
-          List<CoreCaseData> missing =
-              getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.NULL);
+      // Debug for unknown/missing genders (not included in chart)
+      List<CoreCaseData> unknowns =
+          getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.UNKNOWN);
+      List<CoreCaseData> missing =
+          getCoreCaseDataByGender(coreCaseDataItem, AdministrativeGender.NULL);
 
-          if (!unknowns.isEmpty()) {
-            log.warn(
-                "Skipping {} patient resources with gender 'unknown' in group {}. [Example:"
-                    + " Patient/{}]",
-                unknowns.size(),
-                groupKey,
-                unknowns.getFirst().getPatientId());
-          }
-          if (!missing.isEmpty()) {
-            log.warn(
-                "Skipping {} patient resources with missing gender in group {}. [Example:"
-                    + " Patient/{}]",
-                missing.size(),
-                groupKey,
-                missing.getFirst().getPatientId());
-          }
-        });
+      if (!unknowns.isEmpty()) {
+        log.warn(
+            "Skipping {} patient resources with gender 'unknown' in group {}. [Example:"
+                + " Patient/{}]",
+            unknowns.size(),
+            groupKey,
+            unknowns.getFirst().getPatientId());
+      }
+      if (!missing.isEmpty()) {
+        log.warn(
+            "Skipping {} patient resources with missing gender in group {}. [Example:"
+                + " Patient/{}]",
+            missing.size(),
+            groupKey,
+            missing.getFirst().getPatientId());
+      }
+    });
 
     // Set values as a single-chart payload
     result.setValues(List.of(resultValues));

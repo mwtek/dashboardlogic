@@ -356,32 +356,29 @@ public class KiraHandlingLogic {
               new HashSet<>(facilityContactEncountersFiltered), patientsFiltered);
 
       Map<String, CoreCaseData> allCases = new HashMap<>();
-      allEncounters.forEach(
-          (encounter, patient) -> {
-            List<Encounter.EncounterLocationComponent> icuLocationList =
-                facilityContactIcuLocationMap.get(encounter.getFacilityContactId());
-            addCaseViaRegistry(registry, allCases, encounter, icuLocationList, patient);
-          });
+      allEncounters.forEach((encounter, patient) -> {
+        List<Encounter.EncounterLocationComponent> icuLocationList =
+            facilityContactIcuLocationMap.get(encounter.getFacilityContactId());
+        addCaseViaRegistry(registry, allCases, encounter, icuLocationList, patient);
+      });
       result.put("ALL", allCases);
       return;
     }
 
-    icdCodesByDiag.forEach(
-        (name, icdCodes) -> {
-          Set<String> encounterIds = getEncounterIdsByIcdCodes(conditions, icdCodes);
-          Set<MiiEncounter> relevantEncounters =
-              filterEncountersByIds(facilityContactEncountersFiltered, encounterIds);
+    icdCodesByDiag.forEach((name, icdCodes) -> {
+      Set<String> encounterIds = getEncounterIdsByIcdCodes(conditions, icdCodes);
+      Set<MiiEncounter> relevantEncounters =
+          filterEncountersByIds(facilityContactEncountersFiltered, encounterIds);
 
-          Map<MiiEncounter, MiiPatient> encounterPatientMap =
-              mapEncountersToPatients(relevantEncounters, patientsFiltered);
+      Map<MiiEncounter, MiiPatient> encounterPatientMap =
+          mapEncountersToPatients(relevantEncounters, patientsFiltered);
 
-          Map<String, CoreCaseData> casesByDiagnosis = new HashMap<>();
-          encounterPatientMap.forEach(
-              (encounter, patient) ->
-                  addCaseViaRegistry(registry, casesByDiagnosis, encounter, null, patient));
+      Map<String, CoreCaseData> casesByDiagnosis = new HashMap<>();
+      encounterPatientMap.forEach((encounter, patient) ->
+          addCaseViaRegistry(registry, casesByDiagnosis, encounter, null, patient));
 
-          result.put(name, casesByDiagnosis);
-        });
+      result.put(name, casesByDiagnosis);
+    });
   }
 
   private static void prepareCasesByDiagnosisType(
@@ -622,14 +619,13 @@ public class KiraHandlingLogic {
         procedures.stream()
             .filter(Objects::nonNull)
             .filter(p -> p.getCaseId() != null && p.getPerformed() != null)
-            .map(
-                p ->
-                    new AbstractMap.SimpleEntry<>(
-                        p.getCaseId(),
-                        // convert performed to Date; skip if value is null
-                        p.getPerformed().dateTimeValue() == null
-                            ? null
-                            : p.getPerformed().dateTimeValue().getValue()))
+            .map(p ->
+                new AbstractMap.SimpleEntry<>(
+                    p.getCaseId(),
+                    // convert performed to Date; skip if value is null
+                    p.getPerformed().dateTimeValue() == null
+                        ? null
+                        : p.getPerformed().dateTimeValue().getValue()))
             .filter(e -> e.getValue() != null)
             .collect(
                 Collectors.groupingBy(
@@ -637,15 +633,14 @@ public class KiraHandlingLogic {
                     Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
 
     // Ensure distinct & sorted per caseId (keeps earliest -> latest)
-    datesByCaseId.replaceAll(
-        (caseId, list) -> {
-          // Sort and distinct
-          return list.stream()
-              .filter(Objects::nonNull)
-              .sorted()
-              .distinct()
-              .collect(Collectors.toCollection(ArrayList::new));
-        });
+    datesByCaseId.replaceAll((caseId, list) -> {
+      // Sort and distinct
+      return list.stream()
+          .filter(Objects::nonNull)
+          .sorted()
+          .distinct()
+          .collect(Collectors.toCollection(ArrayList::new));
+    });
     // 2) Build an index: caseId -> CoreCaseData (or List<CoreCaseData> if not unique)
     // If caseId is UNIQUE per CoreCaseData:
     Map<String, CoreCaseData> ccdByCaseId =

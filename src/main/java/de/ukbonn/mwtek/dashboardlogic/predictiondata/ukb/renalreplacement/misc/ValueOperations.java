@@ -60,10 +60,9 @@ public class ValueOperations {
     // Filtering the items within the given time frame
     var itemsWithinTimeFrame =
         coreBaseDataItemList.stream()
-            .filter(
-                o ->
-                    DateTools.dateToUnixTime(o.dateFrom()) >= periodFrom
-                        && DateTools.dateToUnixTime(o.dateFrom()) <= periodTo)
+            .filter(o ->
+                DateTools.dateToUnixTime(o.dateFrom()) >= periodFrom
+                    && DateTools.dateToUnixTime(o.dateFrom()) <= periodTo)
             .toList();
     if (itemsWithinTimeFrame.isEmpty()) {
       return null;
@@ -97,10 +96,9 @@ public class ValueOperations {
     // Filtering the items within the given time frame
     var itemsWithinTimeFrame =
         coreBaseDataItemList.stream()
-            .filter(
-                o ->
-                    DateTools.dateToUnixTime(o.dateFrom()) >= periodFrom
-                        && DateTools.dateToUnixTime(o.dateFrom()) <= periodTo)
+            .filter(o ->
+                DateTools.dateToUnixTime(o.dateFrom()) >= periodFrom
+                    && DateTools.dateToUnixTime(o.dateFrom()) <= periodTo)
             .toList();
     if (itemsWithinTimeFrame.isEmpty()) {
       return null;
@@ -146,10 +144,9 @@ public class ValueOperations {
     // Filtering the items within periodFrom and periodTo and sort it
     var itemsWithinPeriod =
         coreBaseDataItemList.stream()
-            .filter(
-                o ->
-                    DateTools.dateToUnixTime(o.dateFrom()) >= periodFrom
-                        && DateTools.dateToUnixTime(o.dateFrom()) <= periodTo)
+            .filter(o ->
+                DateTools.dateToUnixTime(o.dateFrom()) >= periodFrom
+                    && DateTools.dateToUnixTime(o.dateFrom()) <= periodTo)
             .sorted()
             .toList();
     if (itemsWithinPeriod.isEmpty()) {

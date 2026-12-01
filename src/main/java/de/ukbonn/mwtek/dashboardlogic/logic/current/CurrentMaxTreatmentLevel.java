@@ -89,28 +89,25 @@ public class CurrentMaxTreatmentLevel extends DashboardDataItemLogic {
 
     results =
         facilityContactsInpatientPositive.stream()
-            .filter(
-                encounter ->
-                    switch (treatmentLevel) {
-                      // When icu_undiff is used its only upper hierarchy level to check
-                      case NORMAL_WARD ->
-                          useIcuUndiff
-                              ? !icuUndiffEncounters.contains(encounter)
-                              : !icuEncounters.contains(encounter)
-                                  && !icuVentEncounters.contains(encounter)
-                                  && !ecmoEncounters.contains(encounter);
-                      case ICU ->
-                          icuEncounters.contains(encounter)
+            .filter(encounter ->
+                switch (treatmentLevel) {
+                  // When icu_undiff is used its only upper hierarchy level to check
+                  case NORMAL_WARD ->
+                      useIcuUndiff
+                          ? !icuUndiffEncounters.contains(encounter)
+                          : !icuEncounters.contains(encounter)
                               && !icuVentEncounters.contains(encounter)
                               && !ecmoEncounters.contains(encounter);
-                      case ICU_VENTILATION ->
-                          icuVentEncounters.contains(encounter)
-                              && !ecmoEncounters.contains(encounter);
-                      case ICU_ECMO -> ecmoEncounters.contains(encounter);
-                      case ICU_UNDIFF -> icuUndiffEncounters.contains(encounter);
-                      default ->
-                          throw new IllegalStateException("Unexpected value: " + treatmentLevel);
-                    })
+                  case ICU ->
+                      icuEncounters.contains(encounter)
+                          && !icuVentEncounters.contains(encounter)
+                          && !ecmoEncounters.contains(encounter);
+                  case ICU_VENTILATION ->
+                      icuVentEncounters.contains(encounter) && !ecmoEncounters.contains(encounter);
+                  case ICU_ECMO -> ecmoEncounters.contains(encounter);
+                  case ICU_UNDIFF -> icuUndiffEncounters.contains(encounter);
+                  default -> throw new IllegalStateException("Unexpected value: " + treatmentLevel);
+                })
             .collect(Collectors.toList());
 
     TimerTools.stopTimerAndLog(startTimer, "Finished getNumberOfCurrentMaxTreatmentLevel");

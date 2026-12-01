@@ -89,11 +89,10 @@ public class CumulativeLengthOfStayIcu extends DashboardDataItemLogic {
                     MiiEncounter::getId,
                     encounter ->
                         encounter.getLocation().stream()
-                            .filter(
-                                loc ->
-                                    isLocationReferenceExisting(loc)
-                                        && icuLocationIds.contains(
-                                            extractIdFromReference(loc.getLocation())))
+                            .filter(loc ->
+                                isLocationReferenceExisting(loc)
+                                    && icuLocationIds.contains(
+                                        extractIdFromReference(loc.getLocation())))
                             .toList()));
 
     Map<String, Map<Long, Set<String>>> mapResult = new HashMap<>();

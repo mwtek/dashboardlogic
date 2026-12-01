@@ -138,10 +138,9 @@ public class DiseaseResultFunctionality {
 
     Set<String> facilityContactsWithVent =
         icuProceduresWithEncRef.stream()
-            .filter(
-                x ->
-                    x.isCodeExistingInValueSet(
-                        inputCodeSettings.getProcedureVentilationCodes(), SNOMED, false))
+            .filter(x ->
+                x.isCodeExistingInValueSet(
+                    inputCodeSettings.getProcedureVentilationCodes(), SNOMED, false))
             .map(MiiProcedure::getCaseId)
             .collect(Collectors.toSet());
 
@@ -152,10 +151,9 @@ public class DiseaseResultFunctionality {
 
     Set<String> facilityContactsWithEcmo =
         icuProceduresWithEncRef.stream()
-            .filter(
-                x ->
-                    x.isCodeExistingInValueSet(
-                        inputCodeSettings.getProcedureEcmoCodes(), SNOMED, false))
+            .filter(x ->
+                x.isCodeExistingInValueSet(
+                    inputCodeSettings.getProcedureEcmoCodes(), SNOMED, false))
             .map(MiiProcedure::getCaseId)
             .collect(Collectors.toSet());
 
@@ -206,20 +204,19 @@ public class DiseaseResultFunctionality {
     // Iterate through each encounter,
     // check if they have a positive flag
     // and if they are ambulant or stationary cases
-    positiveEncounters.forEach(
-        e -> {
-          // retrieve the contact type (Encounter.type.kontaktart) which is needed to figure out if
-          // the
-          // inpatient case is a prestationary or normalstationary one
-          // check if encounter is stationary (without the prestationary ones!)
-          if (e.isCaseClassInpatientOrShortStay()) {
-            encounterMap.get(INPATIENT).add(e);
-          }
-          // check if encounter is ambulant
-          else if (e.isCaseClassOutpatient()) {
-            encounterMap.get(OUTPATIENT).add(e);
-          }
-        });
+    positiveEncounters.forEach(e -> {
+      // retrieve the contact type (Encounter.type.kontaktart) which is needed to figure out if
+      // the
+      // inpatient case is a prestationary or normalstationary one
+      // check if encounter is stationary (without the prestationary ones!)
+      if (e.isCaseClassInpatientOrShortStay()) {
+        encounterMap.get(INPATIENT).add(e);
+      }
+      // check if encounter is ambulant
+      else if (e.isCaseClassOutpatient()) {
+        encounterMap.get(OUTPATIENT).add(e);
+      }
+    });
     TimerTools.stopTimerAndLog(startTimer, "finished createEncounterMapByClass");
     return encounterMap;
   }
@@ -292,17 +289,16 @@ public class DiseaseResultFunctionality {
       List<MiiEncounter> listCumulativeEncounter,
       String treatmentLevel,
       Map<String, Map<String, List<String>>> resultMaxTreatmentCaseNrs) {
-    listCumulativeEncounter.forEach(
-        e -> {
-          String pid = e.getPatientId();
-          if (resultMaxTreatmentCaseNrs.get(treatmentLevel).containsKey(pid)) {
-            resultMaxTreatmentCaseNrs.get(treatmentLevel).get(pid).add(e.getId());
-          } else {
-            List<String> caseList = new ArrayList<>();
-            caseList.add(e.getId());
-            resultMaxTreatmentCaseNrs.get(treatmentLevel).put(pid, caseList);
-          }
-        });
+    listCumulativeEncounter.forEach(e -> {
+      String pid = e.getPatientId();
+      if (resultMaxTreatmentCaseNrs.get(treatmentLevel).containsKey(pid)) {
+        resultMaxTreatmentCaseNrs.get(treatmentLevel).get(pid).add(e.getId());
+      } else {
+        List<String> caseList = new ArrayList<>();
+        caseList.add(e.getId());
+        resultMaxTreatmentCaseNrs.get(treatmentLevel).put(pid, caseList);
+      }
+    });
   }
 
   /**
@@ -484,16 +480,13 @@ public class DiseaseResultFunctionality {
           case INFLUENZA -> inputCodeSettings.getInfluenzaConditionIcdCodes();
           default -> Collections.emptyList(); // this branch never should get reached
         };
-    ukbConditions.forEach(
-        condition -> {
-          if (condition.hasCode()
-              && isCodingValid(
-                  condition.getCode(),
-                  DashboardLogicFixedValues.ICD_SYSTEM.getValue(),
-                  inputCodes)) {
-            pidsWithGivenIcdCodes.add(condition.getPatientId());
-          }
-        });
+    ukbConditions.forEach(condition -> {
+      if (condition.hasCode()
+          && isCodingValid(
+              condition.getCode(), DashboardLogicFixedValues.ICD_SYSTEM.getValue(), inputCodes)) {
+        pidsWithGivenIcdCodes.add(condition.getPatientId());
+      }
+    });
     return pidsWithGivenIcdCodes;
   }
 

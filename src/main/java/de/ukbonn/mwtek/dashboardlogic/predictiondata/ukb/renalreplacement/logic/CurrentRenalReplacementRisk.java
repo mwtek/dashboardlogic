@@ -61,11 +61,10 @@ public class CurrentRenalReplacementRisk {
     */
     encounters =
         encounters.stream()
-            .filter(
-                o ->
-                    o.dateTo() == null
-                        && DateTools.dateToUnixTime(o.dateFrom()) <= periodFrom
-                        && o.value() == 1.0)
+            .filter(o ->
+                o.dateTo() == null
+                    && DateTools.dateToUnixTime(o.dateFrom()) <= periodFrom
+                    && o.value() == 1.0)
             .toList();
 
     log.debug("Number of cases after filtering = {}", encounters.size());

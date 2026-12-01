@@ -295,13 +295,12 @@ public class DashboardDataItemLogic {
     // Walk through all group maps and put entries if absent
     coreCaseDataByGroups
         .values()
-        .forEach(
-            inner -> {
-              if (inner != null) {
-                // Only add if id not seen yet
-                inner.forEach(result::putIfAbsent);
-              }
-            });
+        .forEach(inner -> {
+          if (inner != null) {
+            // Only add if id not seen yet
+            inner.forEach(result::putIfAbsent);
+          }
+        });
 
     return result;
   }

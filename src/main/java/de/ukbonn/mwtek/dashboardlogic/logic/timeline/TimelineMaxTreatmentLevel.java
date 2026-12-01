@@ -155,110 +155,106 @@ public class TimelineMaxTreatmentLevel extends DashboardDataItemLogic
       // currently checked
       try {
         positiveSupplyContactEncounters.parallelStream()
-            .filter(
-                x -> {
-                  long start = DateTools.dateToUnixTime(x.getPeriod().getStart()) - DAY_IN_SECONDS;
-                  long end =
-                      DateTools.dateToUnixTime(
-                              x.getPeriod().getEnd() != null
-                                  ? x.getPeriod().getEnd()
-                                  : DateTools.getCurrentDateTime())
-                          + DAY_IN_SECONDS;
-                  return start < checkDate && end >= checkDate;
-                })
-            .forEach(
-                supplyContactEncounter -> {
-                  // Since a case should just count once a day and the procedure usually references
-                  // the facility contact, we need to look via top level resource
-                  String facilityContactId = supplyContactEncounter.getFacilityContactId();
-                  long caseStartUnix =
-                      DateTools.dateToUnixTime(supplyContactEncounter.getPeriod().getStart());
+            .filter(x -> {
+              long start = DateTools.dateToUnixTime(x.getPeriod().getStart()) - DAY_IN_SECONDS;
+              long end =
+                  DateTools.dateToUnixTime(
+                          x.getPeriod().getEnd() != null
+                              ? x.getPeriod().getEnd()
+                              : DateTools.getCurrentDateTime())
+                      + DAY_IN_SECONDS;
+              return start < checkDate && end >= checkDate;
+            })
+            .forEach(supplyContactEncounter -> {
+              // Since a case should just count once a day and the procedure usually references
+              // the facility contact, we need to look via top level resource
+              String facilityContactId = supplyContactEncounter.getFacilityContactId();
+              long caseStartUnix =
+                  DateTools.dateToUnixTime(supplyContactEncounter.getPeriod().getStart());
 
-                  // Prevent multiple cases of a patient from being processed at the same time
-                  ReentrantLock lock =
-                      locks.computeIfAbsent(facilityContactId, _ -> new ReentrantLock());
-                  lock.lock();
-                  boolean isNormalWard;
-                  boolean isIcuUndiff = false;
-                  boolean isIcu = false;
-                  boolean isVent = false;
-                  boolean isEcmo = false;
-                  try {
-                    isNormalWard =
-                        prevMaxTreatmentlevelByCaseId.get(NORMAL_WARD).contains(facilityContactId);
-                    if (useIcuUndiff) {
-                      isIcuUndiff =
-                          prevMaxTreatmentlevelByCaseId.get(ICU_UNDIFF).contains(facilityContactId);
-                    } else {
-                      isIcu = prevMaxTreatmentlevelByCaseId.get(ICU).contains(facilityContactId);
-                      isVent =
-                          prevMaxTreatmentlevelByCaseId
-                              .get(ICU_VENTILATION)
-                              .contains(facilityContactId);
-                      isEcmo =
-                          prevMaxTreatmentlevelByCaseId.get(ICU_ECMO).contains(facilityContactId);
-                    }
-                    // if the case is ambulant, check the pids of the previous maxtreatmentlevels
-                    // and if none are similar with the current case than note the case as ambulant
-                    if (supplyContactEncounter.isCaseClassOutpatient()) {
-                      Map<TreatmentLevels, List<String>> mapMaxCaseCheck = new HashMap<>();
-                      mapMaxCaseCheck.put(NORMAL_WARD, new ArrayList<>());
-                      mapMaxCaseCheck.put(ICU, new ArrayList<>());
-                      mapMaxCaseCheck.put(ICU_VENTILATION, new ArrayList<>());
-                      mapMaxCaseCheck.put(ICU_ECMO, new ArrayList<>());
-                      mapMaxCaseCheck.put(ICU_UNDIFF, new ArrayList<>());
-                      // Normal ward
-                      if (isNormalWard) mapMaxCaseCheck.get(NORMAL_WARD).add(facilityContactId);
-                      if (isIcu) mapMaxCaseCheck.get(ICU).add(facilityContactId);
-                      if (isVent) mapMaxCaseCheck.get(ICU_VENTILATION).add(facilityContactId);
-                      if (isEcmo) mapMaxCaseCheck.get(ICU_ECMO).add(facilityContactId);
-                      if (isIcuUndiff) mapMaxCaseCheck.get(ICU_UNDIFF).add(facilityContactId);
+              // Prevent multiple cases of a patient from being processed at the same time
+              ReentrantLock lock =
+                  locks.computeIfAbsent(facilityContactId, _ -> new ReentrantLock());
+              lock.lock();
+              boolean isNormalWard;
+              boolean isIcuUndiff = false;
+              boolean isIcu = false;
+              boolean isVent = false;
+              boolean isEcmo = false;
+              try {
+                isNormalWard =
+                    prevMaxTreatmentlevelByCaseId.get(NORMAL_WARD).contains(facilityContactId);
+                if (useIcuUndiff) {
+                  isIcuUndiff =
+                      prevMaxTreatmentlevelByCaseId.get(ICU_UNDIFF).contains(facilityContactId);
+                } else {
+                  isIcu = prevMaxTreatmentlevelByCaseId.get(ICU).contains(facilityContactId);
+                  isVent =
+                      prevMaxTreatmentlevelByCaseId
+                          .get(ICU_VENTILATION)
+                          .contains(facilityContactId);
+                  isEcmo = prevMaxTreatmentlevelByCaseId.get(ICU_ECMO).contains(facilityContactId);
+                }
+                // if the case is ambulant, check the pids of the previous maxtreatmentlevels
+                // and if none are similar with the current case than note the case as ambulant
+                if (supplyContactEncounter.isCaseClassOutpatient()) {
+                  Map<TreatmentLevels, List<String>> mapMaxCaseCheck = new HashMap<>();
+                  mapMaxCaseCheck.put(NORMAL_WARD, new ArrayList<>());
+                  mapMaxCaseCheck.put(ICU, new ArrayList<>());
+                  mapMaxCaseCheck.put(ICU_VENTILATION, new ArrayList<>());
+                  mapMaxCaseCheck.put(ICU_ECMO, new ArrayList<>());
+                  mapMaxCaseCheck.put(ICU_UNDIFF, new ArrayList<>());
+                  // Normal ward
+                  if (isNormalWard) mapMaxCaseCheck.get(NORMAL_WARD).add(facilityContactId);
+                  if (isIcu) mapMaxCaseCheck.get(ICU).add(facilityContactId);
+                  if (isVent) mapMaxCaseCheck.get(ICU_VENTILATION).add(facilityContactId);
+                  if (isEcmo) mapMaxCaseCheck.get(ICU_ECMO).add(facilityContactId);
+                  if (isIcuUndiff) mapMaxCaseCheck.get(ICU_UNDIFF).add(facilityContactId);
 
-                      // list containing every supplyContactEncounter with a currently higher
-                      // treatmentlevel than 'outpatient'.
-                      Set<String> listHigherTreatment =
-                          mapMaxCaseCheck.values().stream()
-                              .flatMap(List::stream)
-                              .collect(Collectors.toCollection(LinkedHashSet::new));
-                      // Exit early if the case has a higher treatment level than outpatient
-                      if (!listHigherTreatment.isEmpty()) {
-                        return;
-                      }
-                      // Check if the case falls within the same day as checkDate
-                      if (caseStartUnix >= checkDate
-                          && caseStartUnix < checkDate + DAY_IN_SECONDS) {
-                        addCaseToTimeline(mapAmbulantCaseNr, checkDate, facilityContactId);
-                        markPreviousMaxLevel(
-                            prevMaxTreatmentlevelByCaseId, OUTPATIENT, facilityContactId);
-                      }
-                    }
-                    // At this stage it is clear that it is a stationary supplyContactEncounter
-                    else if (supplyContactEncounter.isCaseClassInpatientOrShortStay()) {
-                      handleInpatientEncounter(
-                          icuProcedures,
-                          inputCodeSettings,
-                          useIcuUndiff,
-                          supplyContactEncounter,
-                          caseStartUnix,
-                          checkDate,
-                          icuLocationIds,
-                          prevMaxTreatmentlevelByCaseId,
-                          mapNormalWardCaseNrs,
-                          mapIcuUndiffCaseNrs,
-                          highestTreatmentLevelUndiff,
-                          facilityContactId,
-                          isIcu,
-                          isVent,
-                          isEcmo,
-                          mapIcuCaseNrs,
-                          mapIcuVentCaseNrs,
-                          mapIcuEcmoCaseNrs);
-                    } // else if Stationary check
-                  } // for loop of positive supplyContactEncounter
-                  finally {
-                    lock.unlock();
+                  // list containing every supplyContactEncounter with a currently higher
+                  // treatmentlevel than 'outpatient'.
+                  Set<String> listHigherTreatment =
+                      mapMaxCaseCheck.values().stream()
+                          .flatMap(List::stream)
+                          .collect(Collectors.toCollection(LinkedHashSet::new));
+                  // Exit early if the case has a higher treatment level than outpatient
+                  if (!listHigherTreatment.isEmpty()) {
+                    return;
                   }
-                });
+                  // Check if the case falls within the same day as checkDate
+                  if (caseStartUnix >= checkDate && caseStartUnix < checkDate + DAY_IN_SECONDS) {
+                    addCaseToTimeline(mapAmbulantCaseNr, checkDate, facilityContactId);
+                    markPreviousMaxLevel(
+                        prevMaxTreatmentlevelByCaseId, OUTPATIENT, facilityContactId);
+                  }
+                }
+                // At this stage it is clear that it is a stationary supplyContactEncounter
+                else if (supplyContactEncounter.isCaseClassInpatientOrShortStay()) {
+                  handleInpatientEncounter(
+                      icuProcedures,
+                      inputCodeSettings,
+                      useIcuUndiff,
+                      supplyContactEncounter,
+                      caseStartUnix,
+                      checkDate,
+                      icuLocationIds,
+                      prevMaxTreatmentlevelByCaseId,
+                      mapNormalWardCaseNrs,
+                      mapIcuUndiffCaseNrs,
+                      highestTreatmentLevelUndiff,
+                      facilityContactId,
+                      isIcu,
+                      isVent,
+                      isEcmo,
+                      mapIcuCaseNrs,
+                      mapIcuVentCaseNrs,
+                      mapIcuEcmoCaseNrs);
+                } // else if Stationary check
+              } // for loop of positive supplyContactEncounter
+              finally {
+                lock.unlock();
+              }
+            });
       } catch (Exception ex) {
         log.error("Creation of the max treatmentlevel timeline failed.", ex);
       }
@@ -497,10 +493,9 @@ public class TimelineMaxTreatmentLevel extends DashboardDataItemLogic
         supplyContactEncounters.parallelStream()
             .filter(Encounter::hasLocation)
             .filter(x -> isLocationReferenceExisting(x.getLocationFirstRep()))
-            .filter(
-                location ->
-                    icuLocationIds.contains(
-                        extractIdFromReference(location.getLocationFirstRep().getLocation())))
+            .filter(location ->
+                icuLocationIds.contains(
+                    extractIdFromReference(location.getLocationFirstRep().getLocation())))
             .map(MiiEncounter::getFacilityContactId)
             .collect(Collectors.toSet());
 

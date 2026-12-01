@@ -85,21 +85,20 @@ public class TimelineTests extends DashboardDataItemLogic implements TimelineFun
             .toList();
 
     labEffectiveDates.parallelStream()
-        .forEach(
-            effective -> {
-              // Reset of the starting date
-              long tempDate = getKickOffDateInSeconds(dataItemContext);
+        .forEach(effective -> {
+          // Reset of the starting date
+          long tempDate = getKickOffDateInSeconds(dataItemContext);
 
-              // If a value was found once in a time window, can be cancelled
-              Boolean labValueFound = false;
+          // If a value was found once in a time window, can be cancelled
+          Boolean labValueFound = false;
 
-              while (tempDate <= endUnixTime && !labValueFound) {
-                labValueFound = addLabTestToTimeline(effective, tempDate, valueDateMap);
+          while (tempDate <= endUnixTime && !labValueFound) {
+            labValueFound = addLabTestToTimeline(effective, tempDate, valueDateMap);
 
-                // check the next day
-                tempDate += NumDashboardConstants.DAY_IN_SECONDS; // add one day
-              }
-            });
+            // check the next day
+            tempDate += NumDashboardConstants.DAY_IN_SECONDS; // add one day
+          }
+        });
 
     // order them by key ascending (just needed if we want to parallelize it; the first tries
     // were not really promising tho because of too many write/read ops probably block each other)
@@ -165,15 +164,14 @@ public class TimelineTests extends DashboardDataItemLogic implements TimelineFun
 
     try {
       labEffectiveDatesOfPositives.parallelStream()
-          .forEach(
-              labEffective -> {
-                Boolean obsFound = false;
-                long checkingDateUnix = Covid.QUALIFYING_DATE_SECONDS;
-                while (checkingDateUnix <= currentUnixTime && !obsFound) {
-                  obsFound = addLabTestToTimeline(labEffective, checkingDateUnix, valueDateMap);
-                  checkingDateUnix += NumDashboardConstants.DAY_IN_SECONDS; // add one day
-                }
-              });
+          .forEach(labEffective -> {
+            Boolean obsFound = false;
+            long checkingDateUnix = Covid.QUALIFYING_DATE_SECONDS;
+            while (checkingDateUnix <= currentUnixTime && !obsFound) {
+              obsFound = addLabTestToTimeline(labEffective, checkingDateUnix, valueDateMap);
+              checkingDateUnix += NumDashboardConstants.DAY_IN_SECONDS; // add one day
+            }
+          });
     } catch (Exception ex) {
       log.error("Error while running createTimelineTestPositiveMap", ex);
     }

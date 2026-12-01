@@ -76,11 +76,10 @@ public class CumulativeVariantTestResults extends DashboardDataItemLogic {
               .filter(x -> isCodingValid(x.getCode(), LOINC, observationVariantLoincCodes))
               .map(Observation::getValueCodeableConcept)
               .filter(CodeableConcept::hasCoding)
-              .flatMap(
-                  x ->
-                      x.getCoding().stream()
-                          .filter(Coding::hasSystem)
-                          .filter(y -> y.getSystem().equals(LOINC)))
+              .flatMap(x ->
+                  x.getCoding().stream()
+                      .filter(Coding::hasSystem)
+                      .filter(y -> y.getSystem().equals(LOINC)))
               .toList();
 
       for (Coding variantCoding : variantCodings) {

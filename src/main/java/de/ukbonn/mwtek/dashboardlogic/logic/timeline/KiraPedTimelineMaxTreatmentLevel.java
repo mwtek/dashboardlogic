@@ -185,15 +185,14 @@ public class KiraPedTimelineMaxTreatmentLevel extends DashboardDataItemLogic
       List<TimeInterval> intervals =
           entry.getValue().stream()
               .filter(loc -> loc.hasPeriod() && loc.getPeriod().hasStart())
-              .map(
-                  loc -> {
-                    long start = DateTools.dateToUnixTime(loc.getPeriod().getStart());
-                    long end =
-                        loc.getPeriod().hasEnd()
-                            ? DateTools.dateToUnixTime(loc.getPeriod().getEnd())
-                            : DateTools.dateToUnixTime(DateTools.getCurrentDateTime());
-                    return new TimeInterval(start, end);
-                  })
+              .map(loc -> {
+                long start = DateTools.dateToUnixTime(loc.getPeriod().getStart());
+                long end =
+                    loc.getPeriod().hasEnd()
+                        ? DateTools.dateToUnixTime(loc.getPeriod().getEnd())
+                        : DateTools.dateToUnixTime(DateTools.getCurrentDateTime());
+                return new TimeInterval(start, end);
+              })
               .toList();
       result.put(entry.getKey(), intervals);
     }
@@ -210,34 +209,30 @@ public class KiraPedTimelineMaxTreatmentLevel extends DashboardDataItemLogic
         icuIntervals.stream().anyMatch(i -> i.start() <= dateUnix && i.end() >= dateUnix);
 
     if (procedures.stream()
-        .anyMatch(
-            p ->
-                isProcedureActiveOnDate(p, dateUnix)
-                    && matchesCode(p, inputCodeSettings.getProcedureEcmoCodes()))) {
+        .anyMatch(p ->
+            isProcedureActiveOnDate(p, dateUnix)
+                && matchesCode(p, inputCodeSettings.getProcedureEcmoCodes()))) {
       return ECMO;
     }
 
     if (procedures.stream()
-        .anyMatch(
-            p ->
-                isProcedureActiveOnDate(p, dateUnix)
-                    && matchesCode(p, inputCodeSettings.getProcedureVentilationCodes()))) {
+        .anyMatch(p ->
+            isProcedureActiveOnDate(p, dateUnix)
+                && matchesCode(p, inputCodeSettings.getProcedureVentilationCodes()))) {
       return INVASIVE_VENTILATION;
     }
 
     if (procedures.stream()
-        .anyMatch(
-            p ->
-                isProcedureActiveOnDate(p, dateUnix)
-                    && matchesCode(p, inputCodeSettings.getProcedureCpapCodes()))) {
+        .anyMatch(p ->
+            isProcedureActiveOnDate(p, dateUnix)
+                && matchesCode(p, inputCodeSettings.getProcedureCpapCodes()))) {
       return TreatmentLevels.Pediatric.CPAP;
     }
 
     if (procedures.stream()
-        .anyMatch(
-            p ->
-                isProcedureActiveOnDate(p, dateUnix)
-                    && matchesCode(p, inputCodeSettings.getProcedureHighFlowCodes()))) {
+        .anyMatch(p ->
+            isProcedureActiveOnDate(p, dateUnix)
+                && matchesCode(p, inputCodeSettings.getProcedureHighFlowCodes()))) {
       return TreatmentLevels.Pediatric.HIGHFLOW;
     }
 

@@ -63,10 +63,9 @@ public record CurrentMaxTreatmentLevelAge(
     mapPositiveEncounterByClass.values().stream()
         .flatMap(List::stream)
         .filter(encounter -> currentMaxEncounterPidSet.contains(encounter.getPatientId()))
-        .forEach(
-            encounter ->
-                CoronaResultFunctionality.assignFirstAdmissionDateToPid(
-                    encounter, currentMaxPidAdmissionMap));
+        .forEach(encounter ->
+            CoronaResultFunctionality.assignFirstAdmissionDateToPid(
+                encounter, currentMaxPidAdmissionMap));
 
     // Calculate and check the age group for patients in the current maximum encounter list
     calculateAndCheckAgeGroup(currentMaxPidAdmissionMap, resultList, patients);
@@ -93,18 +92,17 @@ public record CurrentMaxTreatmentLevelAge(
     List<MiiPatient> validPatientsWithBirthday =
         listPatients.stream().filter(MiiPatient::hasBirthDate).toList();
 
-    pidAdmissionMap.forEach(
-        (pid, encounter) -> {
-          Date birthdayPatient = findBirthdayForPatient(pid, validPatientsWithBirthday);
-          if (encounter.isPeriodStartExistent() && birthdayPatient != null) {
-            // Calculate the age based on the birthday and the encounter's start period
-            int age =
-                CoronaResultFunctionality.calculateAge(
-                    birthdayPatient, encounter.getPeriod().getStart());
-            long cohortAge = CoronaResultFunctionality.checkAgeGroup(age);
-            resultList.add(cohortAge);
-          }
-        });
+    pidAdmissionMap.forEach((pid, encounter) -> {
+      Date birthdayPatient = findBirthdayForPatient(pid, validPatientsWithBirthday);
+      if (encounter.isPeriodStartExistent() && birthdayPatient != null) {
+        // Calculate the age based on the birthday and the encounter's start period
+        int age =
+            CoronaResultFunctionality.calculateAge(
+                birthdayPatient, encounter.getPeriod().getStart());
+        long cohortAge = CoronaResultFunctionality.checkAgeGroup(age);
+        resultList.add(cohortAge);
+      }
+    });
   }
 
   /**

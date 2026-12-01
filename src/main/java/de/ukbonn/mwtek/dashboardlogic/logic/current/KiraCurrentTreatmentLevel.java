@@ -69,12 +69,11 @@ public class KiraCurrentTreatmentLevel extends DashboardDataItemLogic {
         coreCaseDataByGroups.values().stream()
             .flatMap(group -> group.values().stream())
             .filter(caseData -> caseData.getDischargeDate() == null)
-            .map(
-                caseData ->
-                    caseData.getLocationComponentList().stream()
-                        .filter(loc -> !loc.getPeriod().hasEnd())
-                        .findFirst()
-                        .map(loc -> Map.entry(caseData.getFacilityEncounterId(), loc)))
+            .map(caseData ->
+                caseData.getLocationComponentList().stream()
+                    .filter(loc -> !loc.getPeriod().hasEnd())
+                    .findFirst()
+                    .map(loc -> Map.entry(caseData.getFacilityEncounterId(), loc)))
             .filter(Optional::isPresent)
             .map(Optional::get)
             .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));

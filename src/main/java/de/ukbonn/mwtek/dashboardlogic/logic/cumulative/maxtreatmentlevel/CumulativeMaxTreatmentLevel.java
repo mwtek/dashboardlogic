@@ -82,10 +82,9 @@ public class CumulativeMaxTreatmentLevel extends DashboardData {
         case OUTPATIENT -> // If the 12 days appeared its minimum normal ward+ treatmentlevel
             ambulantPidSet.addAll(
                 value.stream()
-                    .filter(
-                        encounter ->
-                            encounter.isCaseClassOutpatient()
-                                && !encounter.hasExtension(TWELVE_DAYS_LOGIC.getValue()))
+                    .filter(encounter ->
+                        encounter.isCaseClassOutpatient()
+                            && !encounter.hasExtension(TWELVE_DAYS_LOGIC.getValue()))
                     .map(MiiEncounter::getPatientId)
                     .collect(Collectors.toSet()));
         case INPATIENT -> // Check if the encounter is not part of any icu+ treatmentlevel
@@ -141,19 +140,17 @@ public class CumulativeMaxTreatmentLevel extends DashboardData {
       return encounterStream
           // Filter encounters for the desired treatment level and in-patient patients with valid
           // start times
-          .filter(
-              encounter ->
-                  setInpatientPids.contains(encounter.getPatientId())
-                      && encounter.isPeriodStartExistent())
+          .filter(encounter ->
+              setInpatientPids.contains(encounter.getPatientId())
+                  && encounter.isPeriodStartExistent())
           .collect(Collectors.groupingBy(MiiEncounter::getPatientId))
           .values()
           .stream()
           // Find the encounter with the earliest start time (youngest)
-          .map(
-              encounterList ->
-                  encounterList.stream()
-                      .min(Comparator.comparing(x -> x.getPeriod().getStart()))
-                      .orElseThrow())
+          .map(encounterList ->
+              encounterList.stream()
+                  .min(Comparator.comparing(x -> x.getPeriod().getStart()))
+                  .orElseThrow())
           // Collect the youngest encounters into a list
           .collect(Collectors.toList());
     } catch (Exception ex) {
@@ -281,15 +278,13 @@ public class CumulativeMaxTreatmentLevel extends DashboardData {
       Set<MiiEncounter> setEncounterToBeRemoved) {
     // Process ICU encounters
     icuEncounters.stream()
-        .filter(
-            e ->
-                !setEcmoPids.contains(e.getPatientId())
-                    && !setVentilationPids.contains(e.getPatientId()))
-        .forEach(
-            e -> {
-              addPidToMap(mapPidCases, e);
-              setIcuOnlyPids.add(e.getPatientId());
-            });
+        .filter(e ->
+            !setEcmoPids.contains(e.getPatientId())
+                && !setVentilationPids.contains(e.getPatientId()))
+        .forEach(e -> {
+          addPidToMap(mapPidCases, e);
+          setIcuOnlyPids.add(e.getPatientId());
+        });
 
     // Add first disease-positive encounter for each patient
     resultList.addAll(getPatientsFirstDiseasePositiveEncounter(mapPidCases));

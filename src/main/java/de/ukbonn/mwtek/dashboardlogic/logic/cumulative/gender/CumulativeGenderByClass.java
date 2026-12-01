@@ -67,17 +67,16 @@ public class CumulativeGenderByClass extends CumulativeGender {
 
     List<MiiEncounter> filteredEncounterList =
         miiEncounters.parallelStream()
-            .filter(
-                encounter -> {
-                  if (encounterClass == OUTPATIENT) {
-                    // Definition outpatient for this item: ambulant or prestationary
-                    return encounter.isCaseClassOutpatient();
-                  } else if (encounterClass == INPATIENT) {
-                    // Definition inpatient for this item: (post-)stationary or semi-stationary
-                    return isInpatientBasedOnDsd(encounter);
-                  }
-                  return false;
-                })
+            .filter(encounter -> {
+              if (encounterClass == OUTPATIENT) {
+                // Definition outpatient for this item: ambulant or prestationary
+                return encounter.isCaseClassOutpatient();
+              } else if (encounterClass == INPATIENT) {
+                // Definition inpatient for this item: (post-)stationary or semi-stationary
+                return isInpatientBasedOnDsd(encounter);
+              }
+              return false;
+            })
             .collect(Collectors.toList());
 
     T result = resultFunction.apply(filteredEncounterList, miiPatients);

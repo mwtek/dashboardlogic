@@ -231,59 +231,56 @@ public class DiseaseDetectionManagement {
         condition
             .getCode()
             .getCoding()
-            .forEach(
-                coding -> {
-                  if (coding.getSystem().equals(ICD_SYSTEM.getValue())) {
-                    Set<String> caseIds = new HashSet<>();
-                    String icdDiagReliabilityCode = null;
-                    // Detect the diagnosis reliability which is part of an extension
-                    if (coding.hasExtension(
-                        DashboardLogicFixedValues.ICD_DIAG_RELIABILITY_EXT_URL.getValue())) {
-                      Extension extDiagReliability =
-                          coding.getExtensionByUrl(
-                              DashboardLogicFixedValues.ICD_DIAG_RELIABILITY_EXT_URL.getValue());
-                      if (extDiagReliability.getValue()
-                          instanceof Coding codingExtDiagReliability) {
-                        // The Coding got a fixed url as a system
-                        if (codingExtDiagReliability
-                                .getSystem()
-                                .equals(
-                                    DashboardLogicFixedValues.ICD_DIAG_RELIABILITY_CODING_SYSTEM
-                                        .getValue())
-                            && codingExtDiagReliability.hasCode()) {
-                          // check if ICD diagnosis reliability code (usually a letter) is available
-                          icdDiagReliabilityCode = codingExtDiagReliability.getCode();
-                        } // if codingExtDiagReliability.getSystem()
-                      } // if extDiagReliability.getValue()
-                    } // if coding.hasExtension
-                    if (icdDiagReliabilityCode == null) {
-                      icdDiagReliabilityCode =
-                          DashboardLogicFixedValues.DIAG_RELIABILITY_MISSING.getValue();
-                    }
+            .forEach(coding -> {
+              if (coding.getSystem().equals(ICD_SYSTEM.getValue())) {
+                Set<String> caseIds = new HashSet<>();
+                String icdDiagReliabilityCode = null;
+                // Detect the diagnosis reliability which is part of an extension
+                if (coding.hasExtension(
+                    DashboardLogicFixedValues.ICD_DIAG_RELIABILITY_EXT_URL.getValue())) {
+                  Extension extDiagReliability =
+                      coding.getExtensionByUrl(
+                          DashboardLogicFixedValues.ICD_DIAG_RELIABILITY_EXT_URL.getValue());
+                  if (extDiagReliability.getValue() instanceof Coding codingExtDiagReliability) {
+                    // The Coding got a fixed url as a system
+                    if (codingExtDiagReliability
+                            .getSystem()
+                            .equals(
+                                DashboardLogicFixedValues.ICD_DIAG_RELIABILITY_CODING_SYSTEM
+                                    .getValue())
+                        && codingExtDiagReliability.hasCode()) {
+                      // check if ICD diagnosis reliability code (usually a letter) is available
+                      icdDiagReliabilityCode = codingExtDiagReliability.getCode();
+                    } // if codingExtDiagReliability.getSystem()
+                  } // if extDiagReliability.getValue()
+                } // if coding.hasExtension
+                if (icdDiagReliabilityCode == null) {
+                  icdDiagReliabilityCode =
+                      DashboardLogicFixedValues.DIAG_RELIABILITY_MISSING.getValue();
+                }
 
-                    String caseId = condition.getCaseId();
-                    if (caseId != null) {
-                      caseIds.add(caseId);
-                      // If there is already an entry for the given reliability code exists -> add
-                      // the
-                      // case id to the existing set
-                      if (mapResultDiagnoseCaseIds.containsKey(icdDiagReliabilityCode)) {
-                        mapResultDiagnoseCaseIds.computeIfPresent(
-                            icdDiagReliabilityCode,
-                            (_, v) -> {
-                              v.add(caseId);
-                              return v;
-                            });
-                      } else {
-                        mapResultDiagnoseCaseIds.put(icdDiagReliabilityCode, caseIds);
-                      }
-                    } else {
-                      log.warn(
-                          "No case id found in the condition resource with ID: {}",
-                          condition.getId());
-                    }
+                String caseId = condition.getCaseId();
+                if (caseId != null) {
+                  caseIds.add(caseId);
+                  // If there is already an entry for the given reliability code exists -> add
+                  // the
+                  // case id to the existing set
+                  if (mapResultDiagnoseCaseIds.containsKey(icdDiagReliabilityCode)) {
+                    mapResultDiagnoseCaseIds.computeIfPresent(
+                        icdDiagReliabilityCode,
+                        (_, v) -> {
+                          v.add(caseId);
+                          return v;
+                        });
+                  } else {
+                    mapResultDiagnoseCaseIds.put(icdDiagReliabilityCode, caseIds);
                   }
-                });
+                } else {
+                  log.warn(
+                      "No case id found in the condition resource with ID: {}", condition.getId());
+                }
+              }
+            });
       }
     }
     return mapResultDiagnoseCaseIds;
@@ -332,13 +329,12 @@ public class DiseaseDetectionManagement {
             .map(Resource::getId)
             .collect(Collectors.toSet());
 
-    observationsWithoutResult.forEach(
-        x ->
-            log.warn(
-                "The observation resource with id {} that describes a covid/influenza pcr finding"
-                    + " doesn't contain a valueCodeableConcept or an expected interpretation"
-                    + " coding.",
-                x));
+    observationsWithoutResult.forEach(x ->
+        log.warn(
+            "The observation resource with id {} that describes a covid/influenza pcr finding"
+                + " doesn't contain a valueCodeableConcept or an expected interpretation"
+                + " coding.",
+            x));
 
     // Adding the ones with positive value and then the ones with positive interpretation code.
     positiveEncounterIds =

@@ -85,16 +85,15 @@ public class TimelineRecruitment extends DashboardDataItemLogic implements Timel
               .values()
               .stream()
               // For each patient's consent list, take the first valid consent date
-              .map(
-                  patientConsents ->
-                      patientConsents.stream()
-                          // Filter valid dates
-                          .map(MiiConsent::getAcribisPermitStartDate)
-                          .filter(Objects::nonNull)
-                          // Take only the first valid date
-                          .map(DateTools::dateToUnixTime)
-                          .min(Long::compareTo)
-                          .orElse(null))
+              .map(patientConsents ->
+                  patientConsents.stream()
+                      // Filter valid dates
+                      .map(MiiConsent::getAcribisPermitStartDate)
+                      .filter(Objects::nonNull)
+                      // Take only the first valid date
+                      .map(DateTools::dateToUnixTime)
+                      .min(Long::compareTo)
+                      .orElse(null))
               .filter(Objects::nonNull)
               .toList();
 
@@ -159,16 +158,15 @@ public class TimelineRecruitment extends DashboardDataItemLogic implements Timel
               .values()
               .stream()
               // For each patient's consent list, take the first valid consent date
-              .map(
-                  patientConsents ->
-                      patientConsents.stream()
-                          // Filter valid dates
-                          .map(MiiConsent::getSnidPermitStartDate)
-                          .filter(Objects::nonNull)
-                          // Take only the first valid date
-                          .map(DateTools::dateToUnixTime)
-                          .min(Long::compareTo)
-                          .orElse(null))
+              .map(patientConsents ->
+                  patientConsents.stream()
+                      // Filter valid dates
+                      .map(MiiConsent::getSnidPermitStartDate)
+                      .filter(Objects::nonNull)
+                      // Take only the first valid date
+                      .map(DateTools::dateToUnixTime)
+                      .min(Long::compareTo)
+                      .orElse(null))
               .filter(Objects::nonNull)
               .toList();
 
@@ -206,14 +204,13 @@ public class TimelineRecruitment extends DashboardDataItemLogic implements Timel
         .collect(Collectors.groupingBy(MiiQuestionnaireResponse::getPatientId))
         .values()
         .stream()
-        .map(
-            patientResponses ->
-                patientResponses.stream()
-                    .map(MiiQuestionnaireResponse::getAuthored)
-                    .filter(Objects::nonNull)
-                    .map(DateTools::dateToUnixTime)
-                    .max(Long::compareTo)
-                    .orElse(null))
+        .map(patientResponses ->
+            patientResponses.stream()
+                .map(MiiQuestionnaireResponse::getAuthored)
+                .filter(Objects::nonNull)
+                .map(DateTools::dateToUnixTime)
+                .max(Long::compareTo)
+                .orElse(null))
         .filter(Objects::nonNull)
         .toList();
   }
@@ -223,29 +220,26 @@ public class TimelineRecruitment extends DashboardDataItemLogic implements Timel
     // Identify consents with valid permit start dates that were not counted in any day window
     List<Map.Entry<String, Long>> unmatchedPatientsWithTimestamps =
         consents.stream()
-            .map(
-                c ->
-                    Map.entry(
-                        c.getPatientId(), DateTools.dateToUnixTime(c.getAcribisPermitStartDate())))
+            .map(c ->
+                Map.entry(
+                    c.getPatientId(), DateTools.dateToUnixTime(c.getAcribisPermitStartDate())))
             .filter(entry -> entry.getValue() != null)
-            .filter(
-                entry -> {
-                  long ts = entry.getValue();
-                  // Check if the timestamp was not included in any daily window
-                  return dateRecruitmentConsentMap.entrySet().stream()
-                      .noneMatch(e -> ts >= e.getKey() && ts < (e.getKey() + DAY_IN_SECONDS));
-                })
+            .filter(entry -> {
+              long ts = entry.getValue();
+              // Check if the timestamp was not included in any daily window
+              return dateRecruitmentConsentMap.entrySet().stream()
+                  .noneMatch(e -> ts >= e.getKey() && ts < (e.getKey() + DAY_IN_SECONDS));
+            })
             .toList();
 
     // Log patient IDs and their timestamps not matched in the timeline
     if (!unmatchedPatientsWithTimestamps.isEmpty()) {
-      unmatchedPatientsWithTimestamps.forEach(
-          entry ->
-              log.warn(
-                  "Consent for patient {} with timestamp={} out of border in the recruitment"
-                      + " timeline.",
-                  entry.getKey(),
-                  entry.getValue()));
+      unmatchedPatientsWithTimestamps.forEach(entry ->
+          log.warn(
+              "Consent for patient {} with timestamp={} out of border in the recruitment"
+                  + " timeline.",
+              entry.getKey(),
+              entry.getValue()));
     }
   }
 
@@ -268,10 +262,8 @@ public class TimelineRecruitment extends DashboardDataItemLogic implements Timel
 
     // Log them
     if (!followUpWithoutConsent.isEmpty()) {
-      followUpWithoutConsent.forEach(
-          pid ->
-              log.warn(
-                  "Follow-up for patient {} exists without corresponding consent entry.", pid));
+      followUpWithoutConsent.forEach(pid ->
+          log.warn("Follow-up for patient {} exists without corresponding consent entry.", pid));
     }
   }
 

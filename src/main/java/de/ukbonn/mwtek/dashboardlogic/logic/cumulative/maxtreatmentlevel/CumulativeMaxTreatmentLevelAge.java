@@ -151,9 +151,8 @@ public class CumulativeMaxTreatmentLevelAge extends DashboardDataItemLogic {
           .flatMap(List::stream)
           .forEach(encountersOverall::add);
 
-      encountersOverall.forEach(
-          encounter ->
-              CoronaResultFunctionality.assignFirstAdmissionDateToPid(encounter, pidAdmissionMap));
+      encountersOverall.forEach(encounter ->
+          CoronaResultFunctionality.assignFirstAdmissionDateToPid(encounter, pidAdmissionMap));
 
       patientMap =
           patients.stream().collect(Collectors.toMap(MiiPatient::getId, Function.identity()));

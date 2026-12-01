@@ -106,14 +106,11 @@ public class TimelineVariantTestResults extends DashboardDataItemLogic {
       // Retrieve all observations for the checked date
       List<MiiObservation> validVariantObservations =
           variantObservations.stream()
-              .filter(
-                  x ->
-                      checkDateUnix
-                          <= DateTools.dateToUnixTime(x.getEffectiveDateTimeType().getValue()))
-              .filter(
-                  x ->
-                      nextDateUnix
-                          > DateTools.dateToUnixTime(x.getEffectiveDateTimeType().getValue()))
+              .filter(x ->
+                  checkDateUnix
+                      <= DateTools.dateToUnixTime(x.getEffectiveDateTimeType().getValue()))
+              .filter(x ->
+                  nextDateUnix > DateTools.dateToUnixTime(x.getEffectiveDateTimeType().getValue()))
               .toList();
 
       for (MiiObservation variantObservation : validVariantObservations) {

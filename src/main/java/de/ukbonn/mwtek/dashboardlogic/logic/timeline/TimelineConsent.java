@@ -155,39 +155,38 @@ public class TimelineConsent extends DashboardDataItemLogic implements TimelineF
         .filter(pc -> pc.hasType() && pc.getType().equals(PERMIT))
         .filter(pc -> pc.hasPeriod() && pc.getPeriod().hasStart())
         .filter(ProvisionComponent::hasCode)
-        .forEach(
-            pc -> {
-              // Calculate the first covered timeline day index
-              int firstDay =
-                  toDayIndex(DateTools.dateToUnixTime(pc.getPeriod().getStart()), startDateUnix);
-              // Calculate the last covered timeline day index
-              int lastDay =
-                  pc.getPeriod().hasEnd()
-                      ? toDayIndex(DateTools.dateToUnixTime(pc.getPeriod().getEnd()), startDateUnix)
-                      : dayCount - 1;
+        .forEach(pc -> {
+          // Calculate the first covered timeline day index
+          int firstDay =
+              toDayIndex(DateTools.dateToUnixTime(pc.getPeriod().getStart()), startDateUnix);
+          // Calculate the last covered timeline day index
+          int lastDay =
+              pc.getPeriod().hasEnd()
+                  ? toDayIndex(DateTools.dateToUnixTime(pc.getPeriod().getEnd()), startDateUnix)
+                  : dayCount - 1;
 
-              // Adjust the range to the current time regions
-              firstDay = Math.max(firstDay, 0);
-              lastDay = Math.min(lastDay, dayCount - 1);
+          // Adjust the range to the current time regions
+          firstDay = Math.max(firstDay, 0);
+          lastDay = Math.min(lastDay, dayCount - 1);
 
-              // Skip invalid ranges
-              if (firstDay > lastDay) {
-                return;
+          // Skip invalid ranges
+          if (firstDay > lastDay) {
+            return;
+          }
+
+          for (CodeableConcept code : pc.getCode()) {
+            for (Coding coding : code.getCoding()) {
+              // Ignore codings from other code systems
+              if (!PROVISION_CODE_SYSTEM.equals(coding.getSystem())) {
+                continue;
               }
-
-              for (CodeableConcept code : pc.getCode()) {
-                for (Coding coding : code.getCoding()) {
-                  // Ignore codings from other code systems
-                  if (!PROVISION_CODE_SYSTEM.equals(coding.getSystem())) {
-                    continue;
-                  }
-                  // Get/create the BitSet for the permit code and mark all covered timeline days
-                  result
-                      .computeIfAbsent(coding.getCode(), _ -> new BitSet(dayCount))
-                      .set(firstDay, lastDay + 1);
-                }
-              }
-            });
+              // Get/create the BitSet for the permit code and mark all covered timeline days
+              result
+                  .computeIfAbsent(coding.getCode(), _ -> new BitSet(dayCount))
+                  .set(firstDay, lastDay + 1);
+            }
+          }
+        });
 
     return result;
   }

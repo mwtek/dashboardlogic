@@ -8,8 +8,7 @@ the [UKB Dashboard Processor Project](https://www.github.com/mwtek/dashboarddata
 This Library contains the algorithms to construct the json content that is supposed to be submitted
 to the Dashboard. It relies on the "utilities" library. You cannot run this library on its own. This
 is merely a part of the "dashboarddataprocessor" project and needs to be installed according to its
-installation guide. The parameterizable constants of the logic can be found in `enums/Corona*.java`
-file.
+installation guide.
 
 ## License
 

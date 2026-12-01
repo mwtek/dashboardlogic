@@ -245,18 +245,17 @@ public class AcribisDataItemGenerator extends DataItemGenerator {
 
     // Filter questionnaire responses
     return questionnaireResponses.stream()
-        .filter(
-            qr -> {
-              String pid = qr.getPatientId();
-              boolean isValid = pid != null && validConsentPatientIds.contains(pid);
-              if (!isValid) {
-                log.warn(
-                    "QuestionnaireResponse {} got filtered without valid consent: patient={},",
-                    qr.getId(),
-                    pid);
-              }
-              return isValid;
-            })
+        .filter(qr -> {
+          String pid = qr.getPatientId();
+          boolean isValid = pid != null && validConsentPatientIds.contains(pid);
+          if (!isValid) {
+            log.warn(
+                "QuestionnaireResponse {} got filtered without valid consent: patient={},",
+                qr.getId(),
+                pid);
+          }
+          return isValid;
+        })
         .toList();
   }
 
@@ -332,11 +331,10 @@ public class AcribisDataItemGenerator extends DataItemGenerator {
     // Nur relevante OPS-Codes der erwachsenen Patienten extrahieren
     return procedures.stream()
         .filter(p -> adultPidSet.contains(p.getPatientId()))
-        .flatMap(
-            p ->
-                p.getCode().getCoding().stream()
-                    .filter(coding -> OPS.equals(coding.getSystem()))
-                    .map(coding -> Map.entry(p.getPatientId(), coding.getCode())))
+        .flatMap(p ->
+            p.getCode().getCoding().stream()
+                .filter(coding -> OPS.equals(coding.getSystem()))
+                .map(coding -> Map.entry(p.getPatientId(), coding.getCode())))
         .collect(
             Collectors.groupingBy(
                 Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toSet())));
@@ -362,39 +360,38 @@ public class AcribisDataItemGenerator extends DataItemGenerator {
             .collect(Collectors.groupingBy(MiiConsent::getPatientId));
 
     return patients.parallelStream()
-        .filter(
-            p -> {
-              String patientId = p.getId();
-              Date birthDate = p.getBirthDate();
+        .filter(p -> {
+          String patientId = p.getId();
+          Date birthDate = p.getBirthDate();
 
-              List<MiiConsent> patientConsents = consentMap.get(patientId);
-              // Exclude patients without a valid main consent
-              if (patientConsents == null || patientConsents.isEmpty()) {
-                return false;
-              }
+          List<MiiConsent> patientConsents = consentMap.get(patientId);
+          // Exclude patients without a valid main consent
+          if (patientConsents == null || patientConsents.isEmpty()) {
+            return false;
+          }
 
-              boolean allConsentsValid = true;
+          boolean allConsentsValid = true;
 
-              for (MiiConsent consent : patientConsents) {
-                Date consentDate = consent.getAcribisPermitStartDate();
-                if (consentDate == null) {
-                  log.warn("WARN: Consent date is null for consentId: {}", consent.getId());
-                  continue;
-                }
+          for (MiiConsent consent : patientConsents) {
+            Date consentDate = consent.getAcribisPermitStartDate();
+            if (consentDate == null) {
+              log.warn("WARN: Consent date is null for consentId: {}", consent.getId());
+              continue;
+            }
 
-                int ageAtConsent = calcYearsBetweenDates(birthDate, consentDate);
-                if (ageAtConsent < 18) {
-                  allConsentsValid = false;
-                  log.debug(
-                      "PatientId {} was under 18 ({} years) at consentId {} (Date: {})",
-                      patientId,
-                      ageAtConsent,
-                      consent.getId(),
-                      consentDate);
-                }
-              }
-              return allConsentsValid;
-            })
+            int ageAtConsent = calcYearsBetweenDates(birthDate, consentDate);
+            if (ageAtConsent < 18) {
+              allConsentsValid = false;
+              log.debug(
+                  "PatientId {} was under 18 ({} years) at consentId {} (Date: {})",
+                  patientId,
+                  ageAtConsent,
+                  consent.getId(),
+                  consentDate);
+            }
+          }
+          return allConsentsValid;
+        })
         .map(MiiPatient::getId)
         .collect(Collectors.toList());
   }

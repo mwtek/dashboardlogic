@@ -116,10 +116,9 @@ public class CurrentTreatmentLevel extends DashboardDataItemLogic {
     // Active ventilation and ECMO procedures
     List<MiiProcedure> currentActiveIcuVentProcedures =
         icuProcedures.stream()
-            .filter(
-                x ->
-                    x.isCodeExistingInValueSet(
-                        inputCodeSettings.getProcedureVentilationCodes(), SNOMED, false))
+            .filter(x ->
+                x.isCodeExistingInValueSet(
+                    inputCodeSettings.getProcedureVentilationCodes(), SNOMED, false))
             .filter(MiiProcedure::isInProgress)
             .toList();
     Set<String> currentActiveVentFacilityContactIds =
@@ -133,10 +132,9 @@ public class CurrentTreatmentLevel extends DashboardDataItemLogic {
 
     List<MiiProcedure> currentActiveIcuEcmoProcedures =
         icuProcedures.stream()
-            .filter(
-                x ->
-                    x.isCodeExistingInValueSet(
-                        inputCodeSettings.getProcedureEcmoCodes(), SNOMED, false))
+            .filter(x ->
+                x.isCodeExistingInValueSet(
+                    inputCodeSettings.getProcedureEcmoCodes(), SNOMED, false))
             .filter(MiiProcedure::isInProgress)
             .toList();
     Set<String> currentActiveEcmoFacilityContactIds =
@@ -208,10 +206,9 @@ public class CurrentTreatmentLevel extends DashboardDataItemLogic {
     // Lists to store case numbers for different treatment levels
     List<String> stationaryCaseNrs =
         standardWardEncounters.stream()
-            .filter(
-                encounter ->
-                    encounter.isCaseClassInpatientOrShortStay()
-                        && encounter.hasExtension(POSITIVE_RESULT.getValue()))
+            .filter(encounter ->
+                encounter.isCaseClassInpatientOrShortStay()
+                    && encounter.hasExtension(POSITIVE_RESULT.getValue()))
             .map(MiiEncounter::getId)
             .toList();
 

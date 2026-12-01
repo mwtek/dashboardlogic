@@ -47,10 +47,9 @@ public class CumulativeRenalReplacementRiskROC {
     */
     encounters =
         encounters.stream()
-            .filter(
-                o ->
-                    o.dateTo() != null
-                        && DateTools.dateToUnixTime(o.dateTo()) >= responseStartingTimestamp)
+            .filter(o ->
+                o.dateTo() != null
+                    && DateTools.dateToUnixTime(o.dateTo()) >= responseStartingTimestamp)
             .toList();
     // Getting number of cores available in the machine
     int numCores = Runtime.getRuntime().availableProcessors();

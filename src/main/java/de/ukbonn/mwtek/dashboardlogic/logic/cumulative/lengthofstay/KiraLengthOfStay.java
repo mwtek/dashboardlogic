@@ -87,46 +87,44 @@ public class KiraLengthOfStay extends DashboardDataItemLogic implements Timeline
 
     List<List<Double>> resultValues = new ArrayList<>();
 
-    coreCaseDataByGroupsFiltered.forEach(
-        (groupKey, coreCaseDataItem) -> {
-          double meanByScope = 0;
-          List<Long> lengthOfStaysByScope = new ArrayList<>();
-          coreCaseDataItem
-              .values()
-              .forEach(
-                  dataItem -> {
-                    // Calculate whole days between start and end dates; if the end is null,
-                    // the current datetime will be taken
-                    // since it should be an active case then.
-                    Long daysBetween =
-                        DateTools.calcLengthOfStayBetweenDates(
-                            dataItem.getAdmissionDate(), dataItem.getDischargeDate());
-                    // Filter out one-day cases and outpatient cases based on the definition
-                    if (daysBetween > 1) {
-                      lengthOfStaysByScope.add(daysBetween);
-                      // Print information about the length of stay
-                      log.trace(
-                          "{} days between discharge + admission {} [pid: {}] on scope: {}",
-                          daysBetween,
-                          dataItem.getFacilityEncounterId(),
-                          dataItem.getPatientId(),
-                          groupKey);
-                    }
-                  });
-          // Calculation of the arithmetical mean
-          if (!lengthOfStaysByScope.isEmpty()) {
-            meanByScope =
-                lengthOfStaysByScope.stream()
-                    .collect(
-                        Collectors.collectingAndThen(
-                            Collectors.averagingLong(Long::longValue),
-                            avg ->
-                                BigDecimal.valueOf(avg)
-                                    .setScale(1, RoundingMode.HALF_UP)
-                                    .doubleValue()));
-          }
-          resultValues.add(List.of(meanByScope));
-        });
+    coreCaseDataByGroupsFiltered.forEach((groupKey, coreCaseDataItem) -> {
+      double meanByScope = 0;
+      List<Long> lengthOfStaysByScope = new ArrayList<>();
+      coreCaseDataItem
+          .values()
+          .forEach(dataItem -> {
+            // Calculate whole days between start and end dates; if the end is null,
+            // the current datetime will be taken
+            // since it should be an active case then.
+            Long daysBetween =
+                DateTools.calcLengthOfStayBetweenDates(
+                    dataItem.getAdmissionDate(), dataItem.getDischargeDate());
+            // Filter out one-day cases and outpatient cases based on the definition
+            if (daysBetween > 1) {
+              lengthOfStaysByScope.add(daysBetween);
+              // Print information about the length of stay
+              log.trace(
+                  "{} days between discharge + admission {} [pid: {}] on scope: {}",
+                  daysBetween,
+                  dataItem.getFacilityEncounterId(),
+                  dataItem.getPatientId(),
+                  groupKey);
+            }
+          });
+      // Calculation of the arithmetical mean
+      if (!lengthOfStaysByScope.isEmpty()) {
+        meanByScope =
+            lengthOfStaysByScope.stream()
+                .collect(
+                    Collectors.collectingAndThen(
+                        Collectors.averagingLong(Long::longValue),
+                        avg ->
+                            BigDecimal.valueOf(avg)
+                                .setScale(1, RoundingMode.HALF_UP)
+                                .doubleValue()));
+      }
+      resultValues.add(List.of(meanByScope));
+    });
 
     result.setValues(List.of(resultValues));
     TimerTools.stopTimerAndLog(

@@ -134,22 +134,21 @@ public class CumulativeLengthOfStayHospital extends DashboardDataItemLogic {
 
     Map<String, Map<Long, Set<String>>> resultMap = new ConcurrentHashMap<>();
     mapDays.entrySet().parallelStream()
-        .forEach(
-            entry -> {
-              String patientId = entry.getKey();
-              Map<Long, Set<String>> daysMap = entry.getValue();
+        .forEach(entry -> {
+          String patientId = entry.getKey();
+          Map<Long, Set<String>> daysMap = entry.getValue();
 
-              boolean isDeceased = patientDeceasedMap.getOrDefault(patientId, false);
-              // check if patient matches requested vital status (null = no filter)
-              boolean matches =
-                  vitalStatus == null
-                      || (vitalStatus == ALIVE && !isDeceased)
-                      || (vitalStatus == DEAD && isDeceased);
-              // include all cases of this patient
-              if (matches) {
-                resultMap.put(patientId, daysMap);
-              }
-            });
+          boolean isDeceased = patientDeceasedMap.getOrDefault(patientId, false);
+          // check if patient matches requested vital status (null = no filter)
+          boolean matches =
+              vitalStatus == null
+                  || (vitalStatus == ALIVE && !isDeceased)
+                  || (vitalStatus == DEAD && isDeceased);
+          // include all cases of this patient
+          if (matches) {
+            resultMap.put(patientId, daysMap);
+          }
+        });
 
     TimerTools.stopTimerAndLog(startTimer, "finished createLengthOfOfStayHospitalByVitalstatus");
     return resultMap;

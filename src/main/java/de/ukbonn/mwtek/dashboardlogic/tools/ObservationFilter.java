@@ -214,7 +214,6 @@ public class ObservationFilter {
       Collection<MiiObservation> covidObservations, DashboardLogicFixedValues obsResultType) {
 
     return covidObservations.parallelStream()
-        .filter(x -> !x.hasValue())
         .filter(x ->
             isCodeInCodeableConcepts(
                 x.getInterpretation(),
